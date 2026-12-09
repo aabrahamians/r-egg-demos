@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050304">
+<meta name="robots" content="noindex">
+<title>R-egg · the voice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,700;0,6..96,900;1,6..96,500&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="noir.css">
+<style>
+  html,body{overflow:auto;height:auto;min-height:100%}
+  body{background:radial-gradient(ellipse 80% 40% at 50% 0%,#1d1010 0%,#0a0607 55%,#050304 100%) fixed;padding:max(22px,env(safe-area-inset-top)) clamp(16px,5vw,48px) calc(40px + env(safe-area-inset-bottom))}
+  .wrap{max-width:760px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(201,162,75,.35);padding-bottom:12px;font:600 12px var(--text);letter-spacing:.42em;color:var(--gold);text-transform:uppercase}
+  h1{font:900 clamp(40px,9vw,72px)/.95 var(--serif);margin:28px 0 8px;letter-spacing:-.02em}
+  .lede{font:italic 500 clamp(18px,2.4vw,22px)/1.45 var(--text);color:var(--mut);margin:0 0 26px;max-width:34em}
+  .take{position:relative;border:1px solid rgba(201,162,75,.28);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0) 40%),rgba(10,6,7,.7);padding:20px 20px 18px;margin-bottom:16px;overflow:hidden;transition:border-color .4s,box-shadow .4s}
+  .take.rec{border-color:var(--blood-hi);box-shadow:0 0 0 1px var(--blood-hi),0 0 44px -6px rgba(179,34,44,.55)}
+  .take.done{border-color:rgba(201,162,75,.6)}
+  .row{display:flex;align-items:center;gap:16px;justify-content:space-between}
+  .row>div:first-child{flex:1;min-width:0}
+  .glyph{font:900 clamp(48px,11vw,84px)/1.12 var(--serif);letter-spacing:-.02em;padding-bottom:.04em}
+  .glyph.stress{color:var(--gold-hi)}
+  .note{font:italic 500 17px/1.3 var(--text);color:var(--mut);margin-top:2px}
+  .num{font:600 11px var(--text);letter-spacing:.4em;color:var(--gold);text-transform:uppercase;margin-bottom:6px}
+  .recbtn{flex:none;width:76px;height:76px;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle at 35% 30%,#3a0b11,#14040a);cursor:pointer;display:grid;place-items:center;transition:transform .2s,box-shadow .3s}
+  .recbtn:active{transform:scale(.94)}
+  .recbtn::after{content:"";width:28px;height:28px;border-radius:50%;background:var(--blood-hi);box-shadow:0 0 18px rgba(179,34,44,.7);transition:border-radius .2s,width .2s,height .2s}
+  .take.rec .recbtn::after{border-radius:6px;width:24px;height:24px}
+  .take.counting .recbtn{opacity:.4;pointer-events:none}
+  .count{position:absolute;inset:0;display:none;place-items:center;background:rgba(5,3,4,.82);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:2}
+  .take.counting .count{display:grid}
+  .count b{font:900 120px/1 var(--serif);color:var(--gold-hi);text-shadow:0 0 40px rgba(241,216,152,.5);animation:pop .9s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes pop{0%{transform:scale(1.6);opacity:0;filter:blur(14px)}30%{opacity:1;filter:blur(0)}100%{transform:scale(.9);opacity:.2}}
+  .meter{height:6px;border-radius:3px;background:rgba(255,255,255,.07);margin-top:16px;overflow:hidden;opacity:0;transition:opacity .3s}
+  .take.rec .meter{opacity:1}
+  .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-hi),var(--blood-hi));transition:width .05s linear}
+  .out{display:none;margin-top:16px}
+  .take.done .out{display:block}
+  canvas.wave{display:block;width:100%;height:64px;border-radius:10px;background:rgba(255,255,255,.03)}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .acts .meta{margin-left:auto;font:italic 500 15px var(--text);color:var(--mut)}
+  .status{margin-top:10px;font:italic 500 16px var(--text);color:var(--mut);min-height:1.2em}
+  .status.err{color:#e0707a}
+  .all{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid rgba(201,162,75,.25)}
+  .btn-gold{border:0;border-radius:999px;padding:14px 22px;font:700 12px var(--text);letter-spacing:.26em;text-transform:uppercase;cursor:pointer;color:#1a0f02;background:linear-gradient(180deg,#F1D898,#C9A24B 60%,#8E6A24)}
+  .btn-gold:disabled{opacity:.3;cursor:default}
+  .how{font:italic 500 16px/1.5 var(--text);color:var(--mut);margin-top:18px}
+  .how code{font:600 13px ui-monospace,monospace;color:var(--gold-hi);font-style:normal}
+  a.back{color:var(--gold);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span>R–egg</span><a class="back" href="./">← R–egg</a></div>
+  <h1>The voice.</h1>
+  <p class="lede">Three takes, in a quiet room, phone about a hand's width from your mouth. Silence is trimmed and the volume is levelled for you.</p>
+  <div id="takes"></div>
+  <div class="all"><button class="btn-gold" id="zip" disabled>Download all</button><span class="status" id="allstatus">Record all three to enable.</span></div>
+  <p class="how">Files come out as <code>ah.wav</code>, <code>reg.wav</code>, <code>areg.wav</code> (mono, 16-bit). Put them in the site’s <code>/audio</code> folder and the pages use your voice automatically.</p>
+</div>
+
+<script src="common.js"></script>
+<script>
+(() => {
+const TAKES = [
+  { key:'ah',   file:'ah.wav',   glyph:'ah',   stress:false, n:'Take one', note:'Soft and open. Like a small sigh.' },
+  { key:'reg',  file:'reg.wav',  glyph:'REG',  stress:true,  n:'Take two', note:'The stressed one. Short, firm, a hard “g”.' },
+  { key:'areg', file:'areg.wav', glyph:'Areg', stress:true,  n:'Take three', note:'The whole name, the way you’d say it to a friend: ah-REG.' },
+];
+const MAX_MS = 6000;
+const state = {}; // key -> { blob, url, peaks, dur }
+let ac=null, stream=null;
+const AC = window.AudioContext||window.webkitAudioContext;
+function audioCtx(){ if(!ac) ac=new AC(); if(ac.state==='suspended') ac.resume(); return ac; }
+
+// ---- UI ----
+const root=document.getElementById('takes');
+TAKES.forEach(t=>{
+  const el=document.createElement('section'); el.className='take'; el.id='take-'+t.key;
+  el.innerHTML=`<div class="count"><b></b></div>
+    <div class="row"><div><div class="num">${t.n}</div><div class="glyph ${t.stress?'stress gold-text':''}">${t.glyph}</div><div class="note">${t.note}</div></div>
+    <button class="recbtn" aria-label="Record ${t.glyph}"></button></div>
+    <div class="meter"><i></i></div>
+    <div class="out"><canvas class="wave"></canvas><div class="acts"><button class="pill play">▶ Play</button><button class="pill redo">↺ Re-record</button><button class="pill dl">⬇ ${t.file}</button><span class="meta"></span></div></div>
+    <div class="status"></div>`;
+  root.appendChild(el); t.el=el;
+  el.querySelector('.recbtn').onclick=()=>toggle(t);
+  el.querySelector('.play').onclick=()=>play(t);
+  el.querySelector('.redo').onclick=()=>{ stopPlayback(); begin(t); };
+  el.querySelector('.dl').onclick=()=>download(t);
+});
+const setStatus=(t,msg,err)=>{ const s=t.el.querySelector('.status'); s.textContent=msg||''; s.classList.toggle('err',!!err); };
+
+// ---- recording ----
+let active=null;
+function pickMime(){ const c=['audio/webm;codecs=opus','audio/webm','audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/aac','audio/ogg;codecs=opus']; return (window.MediaRecorder&&MediaRecorder.isTypeSupported)?(c.find(m=>MediaRecorder.isTypeSupported(m))||''):''; }
+async function getStream(){
+  if(stream&&stream.getTracks().some(t=>t.readyState==='live')) return stream;
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false,channelCount:1}});
+  return stream;
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&stream&&!active){ stream.getTracks().forEach(t=>t.stop()); stream=null; } });
+function toggle(t){ if(active&&active.t===t){ stopRec(); } else if(!active) begin(t); }
+async function begin(t){
+  if(active) return; stopPlayback(); audioCtx();
+  if(!navigator.mediaDevices||!window.MediaRecorder){ setStatus(t,'This browser can’t record audio. Try Safari or Chrome over https.',true); return; }
+  try{ setStatus(t,'Asking for the microphone…'); await getStream(); }catch(e){ setStatus(t,'Microphone blocked. Allow it in the browser’s site settings, then try again.',true); return; }
+  setStatus(t,'');
+  active={t,phase:'count'}; t.el.classList.remove('done','rec'); t.el.classList.add('counting');
+  const num=t.el.querySelector('.count b');
+  for(let n=3;n>=1;n--){ num.textContent=n; num.style.animation='none'; void num.offsetWidth; num.style.animation=''; REGG.SFX.gong(n===1?110:82,.35); await new Promise(r=>setTimeout(r,900)); if(!active||active.t!==t) return; }
+  t.el.classList.remove('counting'); startRec(t);
+}
+function startRec(t){
+  const mime=pickMime(); let rec; try{ rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined); }catch(e){ rec=new MediaRecorder(stream); }
+  const chunks=[]; rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+  rec.onstop=async()=>{ cancelAnimationFrame(active.raf); try{ active.src&&active.src.disconnect(); }catch(e){}
+    const type=rec.mimeType||mime||'audio/mp4'; const blob=new Blob(chunks,{type}); const tt=active.t; active=null; t.el.classList.remove('rec'); await finish(tt,blob); };
+  // live meter
+  const ctx=audioCtx(); const src=ctx.createMediaStreamSource(stream); const an=ctx.createAnalyser(); an.fftSize=1024; src.connect(an); const buf=new Float32Array(an.fftSize); const bar=t.el.querySelector('.meter i');
+  const tick=()=>{ an.getFloatTimeDomainData(buf); let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]*buf[i]; const lvl=Math.min(1,Math.sqrt(s/buf.length)*5); bar.style.width=(lvl*100)+'%'; active.raf=requestAnimationFrame(tick); };
+  active={t,rec,src,phase:'rec',raf:0,timer:setTimeout(()=>stopRec(),MAX_MS)}; t.el.classList.add('rec'); rec.start(100); tick();
+  setStatus(t,'Recording… tap stop when you’re done.');
+}
+function stopRec(){ if(!active||active.phase!=='rec') return; clearTimeout(active.timer); setStatus(active.t,'Processing…'); try{ active.rec.stop(); }catch(e){} }
+
+// ---- processing: decode → mono → trim → normalise → WAV ----
+function decode(ab){ const c=audioCtx(); return new Promise((res,rej)=>{ const p=c.decodeAudioData(ab,res,rej); if(p&&p.then) p.then(res,rej); }); }
+function toMono(b){ const n=b.length, out=new Float32Array(n); for(let c=0;c<b.numberOfChannels;c++){ const d=b.getChannelData(c); for(let i=0;i<n;i++) out[i]+=d[i]/b.numberOfChannels; } return out; }
+function trimAndLevel(x,sr){
+  const win=Math.max(1,Math.round(sr*.01)); const nw=Math.floor(x.length/win); const rms=new Float32Array(nw); let peakR=0;
+  for(let w=0;w<nw;w++){ let s=0; for(let i=w*win;i<(w+1)*win;i++) s+=x[i]*x[i]; rms[w]=Math.sqrt(s/win); peakR=Math.max(peakR,rms[w]); }
+  if(peakR<0.004) return null;
+  const sorted=[...rms].sort((a,b)=>a-b); const floor=sorted[Math.floor(sorted.length*.15)]||0; const thr=Math.max(floor*4,peakR*.07,0.002);
+  let a=-1,b=-1; for(let w=0;w<nw-1;w++){ if(rms[w]>thr&&rms[w+1]>thr){ a=w; break; } } for(let w=nw-1;w>0;w--){ if(rms[w]>thr&&rms[w-1]>thr){ b=w; break; } }
+  if(a<0||b<a) return null;
+  const s0=Math.max(0,(a-6)*win), s1=Math.min(x.length,(b+1+12)*win); const seg=x.slice(s0,s1);
+  let pk=0; for(let i=0;i<seg.length;i++) pk=Math.max(pk,Math.abs(seg[i])); const gain=Math.min(30,0.89/(pk||1));
+  const fi=Math.round(sr*.006), fo=Math.round(sr*.045);
+  for(let i=0;i<seg.length;i++){ let g=gain; if(i<fi) g*=i/fi; const r=seg.length-1-i; if(r<fo) g*=r/fo; seg[i]*=g; }
+  return seg;
+}
+function wavBlob(f,sr){ const n=f.length, buf=new ArrayBuffer(44+n*2), v=new DataView(buf); const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){ const s=Math.max(-1,Math.min(1,f[i])); v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true); } return new Blob([buf],{type:'audio/wav'}); }
+async function finish(t,blob){
+  try{
+    if(!blob.size) throw new Error('empty');
+    const buf=await decode(await blob.arrayBuffer()); const mono=toMono(buf); const seg=trimAndLevel(mono,buf.sampleRate);
+    if(!seg){ setStatus(t,'I couldn’t hear anything. Move a little closer and try again.',true); t.el.classList.remove('done'); return; }
+    const wav=wavBlob(seg,buf.sampleRate); if(state[t.key]) URL.revokeObjectURL(state[t.key].url);
+    // waveform peaks
+    const N=200, peaks=new Float32Array(N), per=Math.max(1,Math.floor(seg.length/N)); for(let i=0;i<N;i++){ let m=0; for(let j=i*per;j<Math.min(seg.length,(i+1)*per);j++) m=Math.max(m,Math.abs(seg[j])); peaks[i]=m; }
+    state[t.key]={blob:wav,url:URL.createObjectURL(wav),peaks,dur:seg.length/buf.sampleRate};
+    t.el.classList.add('done'); drawWave(t); t.el.querySelector('.meta').textContent=state[t.key].dur.toFixed(2)+' s · trimmed & levelled'; setStatus(t,''); updateAll(); play(t);
+    saveLocal(t.key,wav);
+  }catch(e){ console.warn(e); setStatus(t,'That recording couldn’t be read. Please try once more.',true); }
+}
+function drawWave(t){ const cv=t.el.querySelector('canvas.wave'); const dpr=Math.min(2,devicePixelRatio||1); const w=cv.clientWidth||600,h=64; cv.width=w*dpr; cv.height=h*dpr; const g=cv.getContext('2d'); g.scale(dpr,dpr);
+  const p=state[t.key].peaks; const bw=w/p.length; const gr=g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#C9A24B'); gr.addColorStop(1,'#F1D898'); g.fillStyle=gr;
+  for(let i=0;i<p.length;i++){ const bh=Math.max(2,p[i]*h*.94); g.fillRect(i*bw+.5,(h-bh)/2,Math.max(1,bw-1.5),bh); } }
+let player=null; function stopPlayback(){ if(player){ player.pause(); player=null; } }
+function play(t){ const s=state[t.key]; if(!s) return; stopPlayback(); player=new Audio(s.url); player.play().catch(()=>{}); }
+function download(t){ const s=state[t.key]; if(!s) return; const a=document.createElement('a'); a.href=s.url; a.download=t.file; document.body.appendChild(a); a.click(); a.remove(); }
+
+// ---- download all: a stored .zip (works on iPhone, no multi-download blocking) ----
+const crcT=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+const crc32=u=>{ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=crcT[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+async function zipAll(){
+  const files=[]; for(const t of TAKES){ files.push({name:t.file,data:new Uint8Array(await state[t.key].blob.arrayBuffer())}); }
+  const enc=new TextEncoder(); const chunks=[]; const central=[]; let off=0;
+  const dt=new Date(); const time=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1), date=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+  for(const f of files){ const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30)); lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0,true); lh.setUint16(8,0,true); lh.setUint16(10,time,true); lh.setUint16(12,date,true); lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true); lh.setUint16(26,nm.length,true); lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46)); ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(10,0,true); ch.setUint16(12,time,true); ch.setUint16(14,date,true); ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),nm); off+=30+nm.length+sz; }
+  const csz=central.reduce((a,b)=>a+b.length,0); const end=new DataView(new ArrayBuffer(22)); end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,csz,true); end.setUint32(16,off,true);
+  return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:'application/zip'});
+}
+const zipBtn=document.getElementById('zip');
+zipBtn.onclick=async()=>{ const blob=await zipAll(); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='r-egg-voice.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); };
+function updateAll(){ const n=TAKES.filter(t=>state[t.key]).length; zipBtn.disabled=n<TAKES.length; document.getElementById('allstatus').textContent=n<TAKES.length?`${n} of 3 recorded.`:'All three ready. The zip holds ah.wav, reg.wav and areg.wav.'; }
+
+// ---- keep takes across reloads (this device only) ----
+function saveLocal(k,blob){ const r=new FileReader(); r.onload=()=>{ try{ localStorage.setItem('regg-take-'+k,r.result); }catch(e){} }; r.readAsDataURL(blob); }
+async function loadLocal(){
+  for(const t of TAKES){ try{ const d=localStorage.getItem('regg-take-'+t.key); if(!d) continue; const blob=await (await fetch(d)).blob(); const ab=await blob.arrayBuffer();
+    const buf=await decode(ab.slice(0)); const seg=buf.getChannelData(0); const N=200,peaks=new Float32Array(N),per=Math.max(1,Math.floor(seg.length/N)); for(let i=0;i<N;i++){ let m=0; for(let j=i*per;j<Math.min(seg.length,(i+1)*per);j++) m=Math.max(m,Math.abs(seg[j])); peaks[i]=m; }
+    state[t.key]={blob,url:URL.createObjectURL(blob),peaks,dur:buf.duration}; t.el.classList.add('done'); drawWave(t); t.el.querySelector('.meta').textContent=buf.duration.toFixed(2)+' s · restored'; }catch(e){} }
+  updateAll();
+}
+if(AC) setTimeout(()=>{ try{ loadLocal(); }catch(e){} },300);
+window.__rec={ process:async(blob)=>{ const buf=await decode(await blob.arrayBuffer()); const seg=trimAndLevel(toMono(buf),buf.sampleRate); return seg?{len:seg.length/buf.sampleRate, orig:buf.duration}:null; }, state };
+})();
+</script>
+</body>
+</html>

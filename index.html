@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050304">
+<title>R–egg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,700;0,6..96,900;1,6..96,500;1,6..96,700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="noir.css">
+<link rel="canonical" href="https://r-egg.com/">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+  html,body{overscroll-behavior:none}
+  body{background:#050304;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .bg{position:fixed;inset:0;pointer-events:none;transition:opacity 2.2s ease}
+  .bg.egg{background:radial-gradient(ellipse 55% 60% at 50% 30%,rgba(120,70,30,.28),transparent 70%),radial-gradient(ellipse 90% 40% at 50% 112%,rgba(122,18,27,.55),transparent 70%),linear-gradient(180deg,#0a0607 0%,#050304 60%,#0c0305 100%)}
+  .bg.drop{opacity:0;background:radial-gradient(ellipse 80% 30% at 50% 108%,rgba(122,18,27,.5),transparent 70%),radial-gradient(ellipse 70% 55% at 50% 30%,#1f1210 0%,#0b0607 55%,#050304 100%)}
+  .cone{position:fixed;left:50%;top:-8%;width:min(120vw,900px);height:78%;transform:translateX(-50%);pointer-events:none;background:conic-gradient(from 180deg at 50% 0%,transparent 168deg,rgba(255,214,150,.10) 180deg,transparent 192deg);filter:blur(10px);opacity:.9;transition:opacity 1.6s}
+  #motes{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  #eggbox{position:fixed;inset:0;z-index:2;cursor:pointer;touch-action:none;transition:opacity 1.4s ease,filter 1.4s ease}
+  #eggbox canvas{display:block}
+  #eggbox.out{opacity:0;filter:blur(6px);pointer-events:none}
+  .loading{position:fixed;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none;font:italic 500 16px var(--text);letter-spacing:.3em;color:var(--mut);transition:opacity .8s}
+  header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:max(16px,env(safe-area-inset-top)) 22px 0;z-index:6;pointer-events:none;transition:opacity 1s}
+  header *{pointer-events:auto}
+  .mark{font:700 15px var(--text);letter-spacing:.42em;text-transform:uppercase;color:var(--gold)}
+  .bubble{position:fixed;left:0;right:0;z-index:6;pointer-events:none;text-align:center;opacity:0}
+  .bubble b{display:inline-block;font:900 clamp(50px,10vw,116px)/.95 var(--serif);letter-spacing:-.02em;padding:0 .05em .1em}
+  .bubble small{display:block;font:italic 600 clamp(14px,2vw,19px) var(--text);letter-spacing:.34em;text-transform:uppercase;color:var(--mut);margin-top:2px}
+  .pips{position:fixed;left:0;right:0;bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px));display:flex;justify-content:center;gap:22px;z-index:4;pointer-events:none;transition:opacity .8s}
+  .pip{font:600 12px var(--text);letter-spacing:.34em;text-transform:uppercase;color:rgba(201,162,75,.28);transition:color .9s,text-shadow .9s}
+  .pip::before{content:"◆";display:block;text-align:center;margin-bottom:6px;font-size:9px}
+  .pip.lit{color:var(--gold-hi);text-shadow:0 0 14px rgba(241,216,152,.7)}
+  .hint{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;z-index:4;transition:opacity 1s;pointer-events:none}
+  .hint p{margin:0 0 14px;font:italic 500 clamp(17px,2.4vw,22px) var(--text);color:var(--mut);letter-spacing:.06em}
+  .hint .pill{pointer-events:auto}
+  .mic{display:none}.mic.ok{display:inline-block}
+  .mic.listening{border-color:var(--blood-hi);color:#fff;background:rgba(122,18,27,.6)}
+  /* reveal */
+  .home{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:24px}
+  .home>*{opacity:0}
+  .home.on{pointer-events:auto}
+  .home .mono{margin-bottom:clamp(8px,2vh,22px);filter:drop-shadow(0 0 26px rgba(201,162,75,.35))}
+  .name{display:flex;margin:0;font:900 clamp(88px,25vw,290px)/1 var(--serif);transform-origin:0 0;will-change:transform}
+  .name span{display:inline-block;opacity:0;padding:.02em .015em .14em}
+  .rule{display:flex;align-items:center;gap:14px;margin:clamp(10px,2.4vh,26px) 0;color:var(--gold);font-size:10px;width:min(360px,70vw)}
+  .rule i{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,162,75,.8))}
+  .rule i:last-child{background:linear-gradient(270deg,transparent,rgba(201,162,75,.8))}
+  .say{display:inline-flex;align-items:center;gap:16px;border:0;background:none;color:var(--bone);cursor:pointer;font:italic 500 clamp(30px,6vw,52px)/1 var(--text);letter-spacing:.04em;padding:8px 14px}
+  .play{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;border:1px solid rgba(201,162,75,.6);color:var(--gold-hi);transition:background .3s,box-shadow .3s}
+  .play svg{width:14px;height:14px;margin-left:3px;fill:currentColor}
+  .say:hover .play,.say.playing .play{background:rgba(201,162,75,.15);box-shadow:0 0 28px rgba(201,162,75,.3)}
+  .say strong{font:900 1em var(--serif);font-style:normal;color:var(--gold-hi);letter-spacing:.02em}
+  .say b{color:var(--gold);opacity:.7}
+  .say em,.say strong{transition:color .25s,text-shadow .25s,opacity .25s}
+  .say.playing em,.say.playing strong{opacity:.35}
+  .say em.on,.say strong.on{opacity:1;color:#FFF3CF;text-shadow:0 0 18px rgba(255,210,120,.85)}
+  .alias{margin:clamp(16px,3vh,30px) 0 0;font:600 13px var(--text);letter-spacing:.5em;text-transform:uppercase;color:var(--mut)}
+  .skip{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:0;right:0;margin:auto;width:max-content;z-index:4;opacity:0;pointer-events:none;transition:opacity 1s}
+  .skip.on{opacity:1;pointer-events:auto}
+  /* poster (egg drop) */
+  .page{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) clamp(22px,6vw,76px) 96px;max-width:1240px;margin:0 auto;pointer-events:none;visibility:hidden}
+  .page.on{visibility:visible}
+  nav.top{position:relative;display:flex;justify-content:space-between;align-items:center;font:600 12px/1 var(--text);letter-spacing:.42em;color:var(--gold);padding-bottom:14px}
+  nav.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(201,162,75,.38);transform-origin:50% 50%;transform:scaleX(var(--rule,0))}
+  .hero{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+  .whisper{font:italic 500 clamp(15px,2vw,22px)/1.3 var(--text);color:var(--mut);letter-spacing:.08em;margin:0 0 clamp(2px,1vh,10px)}
+  h1{font:900 clamp(92px,26vw,300px)/.84 var(--serif);letter-spacing:-.035em;margin:0;color:var(--bone)}
+  h1 .r{color:var(--gold)}
+  h1 .dash{font:700 .62em var(--text);color:var(--gold);vertical-align:.2em;margin:0 .02em}
+  .eq{font:italic 500 clamp(40px,10vw,128px)/1 var(--serif);color:var(--blood-hi);margin:clamp(4px,1vh,12px) 0 0 .08em;letter-spacing:-.01em}
+  .eqs{font:700 .9em var(--text);color:var(--blood-hi);margin-right:.15em;vertical-align:.08em}
+  .phrow{display:flex;align-items:center;gap:clamp(10px,1.6vw,18px);margin:clamp(10px,2vh,24px) 0 0}
+  .phrow .play{width:clamp(34px,4vw,44px);height:clamp(34px,4vw,44px);background:rgba(8,5,5,.5);cursor:pointer;pointer-events:auto;padding:0}
+  .ph{display:flex;align-items:baseline;gap:.5em;font:italic 600 clamp(26px,4.6vw,56px)/1 var(--text);color:var(--gold-hi);letter-spacing:.06em}
+  .ph b{font:900 1.08em var(--serif);font-style:normal;color:var(--bone)}
+  .ph .w,.eq .w{transition:color .25s,text-shadow .25s}
+  .ph .w.on,.eq .w.on{color:#FFF3CF;text-shadow:0 0 18px rgba(255,210,120,.85)}
+  .strips{margin-top:clamp(14px,3vh,36px);border-top:1px solid rgba(201,162,75,.22);padding-top:clamp(8px,1.6vh,16px);display:grid;gap:clamp(4px,.9vh,10px)}
+  .strip{font:600 clamp(11px,1.5vw,15px)/1 var(--text);letter-spacing:.5em;color:rgba(201,162,75,.62);white-space:nowrap;overflow:hidden;display:flex;gap:1.2em}
+  .strip:nth-child(2){color:rgba(179,34,44,.8);justify-content:flex-end}
+  .strip:nth-child(3){color:rgba(233,223,200,.4)}
+  @media (max-width:640px){.strip .w:nth-child(n+7){display:none}}
+  .w{display:inline-block;white-space:pre}.w.gone{visibility:hidden!important}
+  .page [data-in]{opacity:0}
+  canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+  .bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:8;display:flex;gap:8px;align-items:center;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 1s}
+  .bar.on{opacity:1;pointer-events:auto}
+  .r-roll{position:fixed;left:0;top:0;z-index:7;pointer-events:none;will-change:transform}
+  .r-roll svg{display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.7))}
+  .hello{position:fixed;left:0;right:0;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);z-index:9;pointer-events:none;text-align:center;font:italic 500 clamp(17px,2.4vw,24px) var(--text);letter-spacing:.2em;color:var(--gold);text-transform:lowercase;opacity:0;transition:opacity 1s;text-shadow:0 0 20px #000}
+  body.dropping{cursor:crosshair}
+</style>
+</head>
+<body>
+<div class="bg egg" id="bgEgg"></div><div class="bg drop" id="bgDrop"></div><div class="cone" id="cone"></div>
+<canvas id="motes"></canvas>
+<div id="eggbox" role="button" tabindex="0" aria-label="An obsidian egg. Touch it."></div>
+<div class="loading" id="loading">◆</div>
+<header id="hdr"><div class="mark">R–egg</div><button class="pill" id="mute" aria-label="Toggle sound">Sound on</button></header>
+<div class="bubble" id="bubble"></div>
+<div class="pips" id="pips"></div>
+<div class="hint" id="hint"><p id="hintp">Touch the egg.</p><button class="pill mic" id="mic">Or say it aloud</button></div>
+
+<section class="home" id="home" aria-live="polite">
+  <div class="mono" id="mono"></div>
+  <h1 class="name" id="nm" aria-label="Areg"></h1>
+  <div class="rule"><i></i><span>◆</span><i></i></div>
+  <button class="say" id="sayBtn" aria-label="Hear the name"><span class="play"><svg viewBox="0 0 10 12"><path d="M0 0L10 6L0 12Z"/></svg></span><span><em>ah</em> <b>·</b> <strong>REG</strong></span></button>
+  <div class="alias">R–egg</div>
+</section>
+<button class="pill skip" id="skip">Continue</button>
+
+<div class="page" id="page">
+  <nav class="top" id="navtop"><span data-break data-in>R–EGG</span><span data-break data-in>AH · REG</span></nav>
+  <div class="hero">
+    <p class="whisper" data-break data-in>a letter. an egg. a name.</p>
+    <h1 data-break data-in><span class="r">R</span><span class="dash">–</span>egg</h1>
+    <div class="eq" id="eq" data-break data-in><span class="eqs">=</span> Areg</div>
+    <div class="phrow" data-in><button class="play" id="phPlay" aria-label="Hear the name"><svg viewBox="0 0 10 12"><path d="M0 0L10 6L0 12Z"/></svg></button><div class="ph" id="ph" data-break><span>ah</span><span>·</span><b>REG</b></div></div>
+    <div class="strips">
+      <div class="strip" data-break data-in><span>AREG</span><span>R–EGG</span><span>AH·REG</span><span>AREG</span><span>R–EGG</span><span>AH·REG</span><span>AREG</span><span>R–EGG</span><span>AH·REG</span></div>
+      <div class="strip" data-break data-in><span>REG</span><span>ah</span><span>REG</span><span>ah</span><span>REG</span><span>ah</span><span>REG</span><span>ah</span><span>REG</span></div>
+      <div class="strip" data-break data-in><span>R–EGG</span><span>AREG</span><span>AH·REG</span><span>R–EGG</span><span>AREG</span><span>AH·REG</span><span>R–EGG</span><span>AREG</span><span>AH·REG</span></div>
+    </div>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+<div class="hello" id="hello">touch the page</div>
+<div class="bar" id="bar"><button class="pill" id="storm">Storm</button><button class="pill" id="fix">Rebuild</button><button class="pill" id="mute2" aria-label="Toggle sound">Sound on</button></div>
+
+<script src="common.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
