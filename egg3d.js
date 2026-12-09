@@ -50,12 +50,22 @@ export async function createEgg3D(container, { mobile = false } = {}) {
   const TW = mobile ? 1536 : 2048, TH = TW / 2;
   const mk = () => { const c = document.createElement('canvas'); c.width = TW; c.height = TH; return [c, c.getContext('2d')]; };
   const [colC, colG] = mk(), [bumpC, bumpG] = mk(), [emC, emG] = mk(), [metC, metG] = mk(), [rouC, rouG] = mk();
-  // base colour: near-black with faint mottling
-  colG.fillStyle = '#0c0a0d'; colG.fillRect(0, 0, TW, TH);
-  for (let i = 0; i < 260; i++) { colG.fillStyle = `rgba(${40 + Math.random() * 30},${20 + Math.random() * 20},${25 + Math.random() * 20},${Math.random() * 0.05})`; colG.beginPath(); colG.ellipse(Math.random() * TW, Math.random() * TH, 20 + Math.random() * 120, 10 + Math.random() * 60, Math.random() * 3, 0, 7); colG.fill(); }
-  // eggshell pores (bump) and micro roughness variation
-  { const id = bumpG.createImageData(TW, TH), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = 128 + (Math.random() - 0.5) * 34 + (Math.random() < 0.012 ? -60 : 0); d[i] = d[i + 1] = d[i + 2] = n; d[i + 3] = 255; } bumpG.putImageData(id, 0, 0); bumpG.filter = 'blur(0.6px)'; bumpG.drawImage(bumpC, 0, 0); bumpG.filter = 'none'; }
-  rouG.fillStyle = 'rgb(70,70,70)'; rouG.fillRect(0, 0, TW, TH);
+  // crack lines are painted on their own layer, composited over the shell in the shader (a fissure stays dark
+  // even when the gold light inside glows, which washed out on the white shell when cracks were painted into the albedo)
+  const [crkC, crkG] = mk(); crkG.fillStyle = '#000'; crkG.fillRect(0, 0, TW, TH);
+  // base colour: porcelain-white shell with soft mottling and subtle warm speckles
+  colG.fillStyle = '#F1EBDF'; colG.fillRect(0, 0, TW, TH);
+  for (let i = 0; i < 260; i++) { const warm = Math.random() < .6; colG.fillStyle = warm ? `rgba(214,188,150,${Math.random() * 0.07})` : `rgba(255,255,252,${Math.random() * 0.25})`; colG.beginPath(); colG.ellipse(Math.random() * TW, Math.random() * TH, 20 + Math.random() * 120, 10 + Math.random() * 60, Math.random() * 3, 0, 7); colG.fill(); }
+  // speckles: small pigment flecks, warm brown/tan, a few darker
+  const speckles = Math.round(TW * TH / 900);
+  for (let i = 0; i < speckles; i++) { const x = Math.random() * TW, y = Math.random() * TH, r = (0.6 + Math.random() * 2.2) * TW / 2048 * 2.2; const t = Math.random();
+    colG.fillStyle = t < .55 ? `rgba(170,130,86,${.10 + Math.random() * .16})` : t < .9 ? `rgba(196,162,116,${.10 + Math.random() * .14})` : `rgba(120,86,56,${.08 + Math.random() * .12})`;
+    colG.beginPath(); colG.ellipse(x, y, r, r * (.6 + Math.random() * .5), Math.random() * 3, 0, 7); colG.fill(); }
+  // eggshell pores: fine grain plus pits, shared with the colour so pits read as slightly darker
+  { const id = bumpG.createImageData(TW, TH), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = 128 + (Math.random() - 0.5) * 30 + (Math.random() < 0.014 ? -70 : 0); d[i] = d[i + 1] = d[i + 2] = n; d[i + 3] = 255; } bumpG.putImageData(id, 0, 0); bumpG.filter = 'blur(0.7px)'; bumpG.drawImage(bumpC, 0, 0); bumpG.filter = 'none'; }
+  colG.save(); colG.globalAlpha = .10; colG.globalCompositeOperation = 'multiply'; colG.drawImage(bumpC, 0, 0); colG.restore();
+  // chalky satin shell: fairly matte
+  rouG.fillStyle = 'rgb(140,140,140)'; rouG.fillRect(0, 0, TW, TH);
   for (let i = 0; i < 500; i++) { rouG.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.06})`; rouG.beginPath(); rouG.arc(Math.random() * TW, Math.random() * TH, 10 + Math.random() * 70, 0, 7); rouG.fill(); }
   metG.fillStyle = '#000'; metG.fillRect(0, 0, TW, TH); emG.fillStyle = '#000'; emG.fillRect(0, 0, TW, TH);
   // engraved brass medallion with an R, facing the camera (u = 0 / 1)
@@ -75,9 +85,23 @@ export async function createEgg3D(container, { mobile = false } = {}) {
   try { await document.fonts.load('900 40px "Bodoni Moda"'); } catch (e) {}
   medallion();
   const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
+  const crkT = tex(crkC, false);
   const colT = tex(colC, true), bumpT = tex(bumpC), emT = tex(emC, true), metT = tex(metC), rouT = tex(rouC);
-  const shellMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: colT, metalness: 1, metalnessMap: metT, roughness: 1, roughnessMap: rouT, bumpMap: bumpT, bumpScale: 1.4,
-    clearcoat: 1, clearcoatRoughness: 0.06, emissive: new THREE.Color(1, 0.72, 0.38), emissiveMap: emT, emissiveIntensity: 0, envMapIntensity: 1.1 });
+  const shellMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: colT, metalness: 1, metalnessMap: metT, roughness: 1, roughnessMap: rouT, bumpMap: bumpT, bumpScale: 1.1,
+    clearcoat: 0.32, clearcoatRoughness: 0.38,   // faint satin sheen, not a mirror
+    sheen: 0.55, sheenColor: new THREE.Color('#FFDDB8'), sheenRoughness: 0.7,   // soft subsurface-like warmth at grazing angles
+    emissive: new THREE.Color(1, 0.72, 0.38), emissiveMap: emT, emissiveIntensity: 0, envMapIntensity: 0.85 });
+  shellMat.onBeforeCompile = (shader) => {
+    shader.uniforms.crackLineMap = { value: crkT };
+    shader.uniforms.crackGlow = crackGlowU = { value: 0 };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D crackLineMap;\nuniform float crackGlow;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float crackLine = smoothstep(0.12, 0.55, texture2D(crackLineMap, vMapUv).r);
+        // fissure: dark umber cut in the porcelain, lit by the gold inside so the line reads warm amber
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.035, 0.018), crackLine);
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.42, 0.08) * (0.05 + 0.16 * crackGlow), crackLine * 0.9);`)
+  };
   const innerMat = new THREE.MeshStandardMaterial({ color: 0xe6d8bd, roughness: 0.75, metalness: 0, emissive: 0xffa850, emissiveIntensity: 0.18, side: THREE.DoubleSide });
 
   // ---- the egg ----
@@ -101,7 +125,7 @@ export async function createEgg3D(container, { mobile = false } = {}) {
   function enableTilt() { if (tiltOn) return; tiltOn = true; try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(s => { if (s === 'granted') addEventListener('deviceorientation', onTilt); }).catch(() => {}); else addEventListener('deviceorientation', onTilt); } catch (e) {} }
 
   // ---- cracks painted into the textures, in surface units ----
-  let emTarget = 0, crackTarget = 0; const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let emTarget = 0, crackTarget = 0, crackGlowU = null; const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function hitTest(x, y) {
     enableTilt(); const r = cv.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera); const hit = ray.intersectObject(egg, false)[0]; if (!hit) return null;
@@ -120,11 +144,12 @@ export async function createEgg3D(container, { mobile = false } = {}) {
   }
   function drawCracks(list, crush) {
     for (const c of list) { const poly = path(c.pts);
-      strokeAll(emG, poly, 'rgba(255,140,40,0.12)', 11 * c.w, 0); strokeAll(emG, poly, 'rgba(255,175,70,0.45)', 4 * c.w, 5, 'rgba(255,160,60,1)'); strokeAll(emG, poly, '#ffe9b4', 1.7 * c.w, 0);
-      strokeAll(bumpG, poly, 'rgb(20,20,20)', 3 * c.w, 0); strokeAll(colG, poly, '#000', 2.6 * c.w, 0); strokeAll(rouG, poly, 'rgb(230,230,230)', 3 * c.w, 0); }
+      strokeAll(emG, poly, 'rgba(255,140,40,0.07)', 9 * c.w, 0); strokeAll(emG, poly, 'rgba(255,175,70,0.25)', 4 * c.w, 4, 'rgba(255,160,60,1)'); strokeAll(emG, poly, 'rgba(255,200,120,0.35)', 1.2 * c.w, 0);
+      strokeAll(bumpG, poly, 'rgb(20,20,20)', 3 * c.w, 0); strokeAll(rouG, poly, 'rgb(230,230,230)', 3 * c.w, 0);
+      strokeAll(crkG, poly, 'rgba(255,255,255,0.3)', 7 * c.w, 0); strokeAll(crkG, poly, '#fff', 3.6 * c.w, 0); }
     if (crush) { const [th, l, rr] = crush; const poly = path(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2, rad = rr * (0.7 + Math.random() * 0.6), r = Math.max(0.05, atL(l).r); return [th + Math.cos(a) * rad / r, l + Math.sin(a) * rad]; }));
-      strokeAll(emG, poly, 'rgba(255,200,110,0.75)', 1.6, 6, 'rgba(255,170,60,1)'); strokeAll(bumpG, poly, 'rgb(30,30,30)', 2.4, 0); strokeAll(colG, poly, '#000', 2, 0); }
-    [emT, bumpT, colT, rouT].forEach(t => t.needsUpdate = true);
+      strokeAll(emG, poly, 'rgba(255,200,110,0.75)', 1.6, 6, 'rgba(255,170,60,1)'); strokeAll(bumpG, poly, 'rgb(30,30,30)', 2.4, 0); strokeAll(crkG, poly, 'rgba(255,255,255,0.6)', 3.4, 0); strokeAll(crkG, poly, '#fff', 1.8, 0); }
+    [emT, bumpT, colT, rouT, crkT].forEach(t => t.needsUpdate = true);
   }
   let lastHit = null;
   function crack(hit, stage) { // stage 1..N
@@ -190,6 +215,7 @@ export async function createEgg3D(container, { mobile = false } = {}) {
     wob.vz += (-260 * wob.z - 9 * wob.vz) * dt; wob.z += wob.vz * dt; wob.vx += (-200 * wob.x - 9 * wob.vx) * dt; wob.x += wob.vx * dt;
     pivot.rotation.set(rot.x * 0.5 + wob.x * 0.05, rot.y + Math.sin(idle * 0.4) * 0.12, wob.z * 0.06);
     shellMat.emissiveIntensity += (emTarget - shellMat.emissiveIntensity) * Math.min(1, dt * 2.2) * (1 + 0.03 * Math.sin(now / 90));
+    if (crackGlowU) crackGlowU.value = Math.min(1, shellMat.emissiveIntensity / 3.5);
     crackLight.intensity += (crackTarget - crackLight.intensity) * Math.min(1, dt * 2);
     if (hatched) { hatchT += dt; const ts = hatchT < 0.35 ? 0.22 : Math.min(1, 0.22 + (hatchT - 0.35) * 1.6); const d = dt * ts;
       for (const f of frags) { if (f.rest) continue; f.vel.y -= 5.2 * d; f.m.position.addScaledVector(f.vel, d);

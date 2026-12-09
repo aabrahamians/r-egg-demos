@@ -7,8 +7,20 @@ export function createEgg2D(container) {
   function paint() {
     const pad = 24, c = document.createElement('canvas'); c.width = (EW + pad * 2) * DPR; c.height = (EH + pad * 2) * DPR; const g = c.getContext('2d'); g.scale(DPR, DPR); g.translate(EW / 2 + pad, EH / 2 + pad);
     path(g); g.save(); g.clip();
-    let gr = g.createRadialGradient(-EW * .2, -EH * .25, EH * .01, -EW * .05, -EH * .05, EH * .75); gr.addColorStop(0, '#5A5662'); gr.addColorStop(.12, '#26222B'); gr.addColorStop(.5, '#0E0B10'); gr.addColorStop(1, '#030203'); g.fillStyle = gr; g.fillRect(-EW, -EH, EW * 2, EH * 2);
-    gr = g.createRadialGradient(EW * .55, EH * .45, EH * .1, EW * .2, EH * .1, EH * .7); gr.addColorStop(0, 'rgba(150,25,35,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-EW, -EH, EW * 2, EH * 2);
+    // porcelain-white shell lit from the upper left by a warm key, sinking into shadow on the lower right
+    let gr = g.createRadialGradient(-EW * .2, -EH * .26, EH * .01, -EW * .02, -EH * .02, EH * .78); gr.addColorStop(0, '#FFFBF2'); gr.addColorStop(.28, '#F1E9DA'); gr.addColorStop(.5, '#E4D9C6'); gr.addColorStop(.74, '#BCAA91'); gr.addColorStop(.9, '#8A7560'); gr.addColorStop(1, '#5A4636'); g.fillStyle = gr; g.fillRect(-EW, -EH, EW * 2, EH * 2);
+    // soft subsurface-like warmth in the shadow side
+    gr = g.createRadialGradient(EW * .15, EH * .3, EH * .05, EW * .1, EH * .2, EH * .6); gr.addColorStop(0, 'rgba(236,176,118,.16)'); gr.addColorStop(1, 'rgba(236,176,118,0)'); g.fillStyle = gr; g.fillRect(-EW, -EH, EW * 2, EH * 2);
+    // oxblood rim on the right edge (noir rim light) and brass kicker on the left
+    gr = g.createLinearGradient(EW * .2, 0, EW * .5, 0); gr.addColorStop(0, 'rgba(179,34,44,0)'); gr.addColorStop(1, 'rgba(179,34,44,.55)'); g.fillStyle = gr; g.fillRect(-EW, -EH, EW * 2, EH * 2);
+    gr = g.createLinearGradient(-EW * .5, 0, -EW * .36, 0); gr.addColorStop(0, 'rgba(201,162,75,.35)'); gr.addColorStop(1, 'rgba(201,162,75,0)'); g.fillStyle = gr; g.fillRect(-EW, -EH, EW * 2, EH * 2);
+    // speckles and pores
+    const n = Math.round(EW * EH / 90); for (let i = 0; i < n; i++) { const x = (Math.random() - .5) * EW, y = (Math.random() - .5) * EH, r = .4 + Math.random() * 1.4 * DPR * .8; const t = Math.random();
+      g.fillStyle = t < .6 ? `rgba(150,112,72,${.14 + Math.random() * .2})` : t < .9 ? `rgba(186,150,104,${.08 + Math.random() * .12})` : `rgba(96,66,42,${.08 + Math.random() * .1})`;
+      g.beginPath(); g.ellipse(x, y, r, r * (.6 + Math.random() * .5), Math.random() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < n * .6; i++) { g.fillStyle = `rgba(110,92,70,${Math.random() * .1})`; g.beginPath(); g.arc((Math.random() - .5) * EW, (Math.random() - .5) * EH, .3 + Math.random() * .6, 0, 7); g.fill(); }
+    // soft specular highlight
+    gr = g.createRadialGradient(-EW * .18, -EH * .27, 0, -EW * .18, -EH * .27, EW * .16); gr.addColorStop(0, 'rgba(255,255,250,.75)'); gr.addColorStop(.35, 'rgba(255,252,244,.28)'); gr.addColorStop(1, 'rgba(255,252,244,0)'); g.fillStyle = gr; g.fillRect(-EW, -EH, EW * 2, EH * 2);
     const mr = EW * .15, mg = g.createLinearGradient(-mr, -mr, mr, mr); mg.addColorStop(0, '#FFF1C4'); mg.addColorStop(.4, '#D9B259'); mg.addColorStop(.7, '#8E6A24'); mg.addColorStop(1, '#E9CB80');
     g.lineWidth = 1.6; g.strokeStyle = mg; g.beginPath(); g.arc(0, -EH * .02, mr, 0, 7); g.stroke();
     g.fillStyle = mg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${mr * 1.3}px "Bodoni Moda", Didot, Georgia, serif`; g.fillText('R', 0, -EH * .02 + mr * .1);
@@ -27,7 +39,10 @@ export function createEgg2D(container) {
       ctx.drawImage(img.c, -EW / 2 - img.pad, -EH / 2 - img.pad, EW + img.pad * 2, EH + img.pad * 2);
       ctx.save(); path(ctx); ctx.clip(); ctx.lineCap = 'round';
       for (const c of cracks) { const p = Math.min(1, (now - c.born) / 220); const n = Math.max(2, Math.ceil(c.pts.length * p)); ctx.beginPath(); for (let i = 0; i < n; i++) { const [x, y] = c.pts[i]; i ? ctx.lineTo(x * EH, y * EH) : ctx.moveTo(x * EH, y * EH); }
-        ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,170,60,${.3 + .4 * glow})`; ctx.lineWidth = c.w * EH / 100; ctx.shadowColor = 'rgba(255,170,50,.9)'; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = '#FFE6A6'; ctx.lineWidth = Math.max(.9, c.w * EH / 480); ctx.stroke(); }
+        // warm light bleeding out of the fissure (under), then the dark cut, then a thin amber core
+    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,150,50,${.18 + .25 * glow})`; ctx.lineWidth = c.w * EH / 70; ctx.shadowColor = 'rgba(255,150,40,.7)'; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(46,25,12,.92)'; ctx.lineWidth = c.w * EH / 300; ctx.stroke();
+    ctx.strokeStyle = `rgba(255,176,70,${.55 + .35 * glow})`; ctx.lineWidth = Math.max(.8, c.w * EH / 900); ctx.stroke(); }
       ctx.restore(); ctx.restore(); }
     else { for (const s of shards) { s.vy += 2000 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.va * dt; ctx.save(); ctx.translate(ECX + s.mx + s.x, ECY + s.my + s.y); ctx.rotate(s.a); ctx.translate(-s.mx, -s.my); ctx.beginPath(); s.poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.save(); ctx.clip(); ctx.drawImage(img.c, -EW / 2 - img.pad, -EH / 2 - img.pad, EW + img.pad * 2, EH + img.pad * 2); ctx.restore(); ctx.strokeStyle = 'rgba(241,216,152,.85)'; ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore(); }
       if (flash > 0) { ctx.fillStyle = `rgba(255,220,150,${flash * .6})`; ctx.fillRect(0, 0, W, Hh); flash -= dt * 1.3; } } }
