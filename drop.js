@@ -1,10 +1,11 @@
 // Egg Drop engine: real text -> ash, shaded falling eggs, glossy splats, voice chorus.
 const { SFX, voice, Spring, monogram } = window.REGG;
 
-// ---------- shaded egg sprites (per-pixel ray-marched, Blinn-Phong + clearcoat, noir lights) ----------
+// ---------- shaded egg sprites (per-pixel ray-marched, Blinn-Phong + clearcoat, cold moon + blue rim) ----------
 const R0 = .37, K0 = .11, EXT = .56;
 const F = (x, y, z) => { const yy = y / .5, rr = R0 * (1 - K0 * yy); return (x * x + z * z) / (rr * rr) + yy * yy - 1; };
 const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const ALB = [.84, .89, .95], KEY = [.9, .96, 1], RIM = [.36, .6, 1], AMB = [.05, .08, .15];
 const L1 = nrm([-.45, .55, .72]), L2 = nrm([.7, -.45, .35]), H1 = nrm([L1[0], L1[1], L1[2] + 1]), H2 = nrm([L2[0], L2[1], L2[2] + 1]);
 function eggFrame(phi, S) {
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); const id = g.createImageData(S, S), d = id.data;
@@ -18,9 +19,11 @@ function eggFrame(phi, S) {
     n = nrm([n[0] + (Math.random() - .5) * .05, n[1] + (Math.random() - .5) * .05, n[2]]); // eggshell pores
     const dot = (a, b) => Math.max(0, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
     const d1 = dot(n, L1), d2 = dot(n, L2), s1 = Math.pow(dot(n, H1), 70), s1c = Math.pow(dot(n, H1), 420), sh = Math.pow(dot(n, H1), 9), s2 = Math.pow(dot(n, H2), 30), fr = Math.pow(1 - Math.max(0, n[2]), 4);
-    let r = .03 * (d1 * 1.0 + d2 * .7 * 1.6) + .012 + s1 * 1.1 + s1c * 2.2 + sh * .05 + s2 * .55 * 1.0 + fr * .22 * .79;
-    let gg = .026 * (d1 * .82 + d2 * .1) + .010 + s1 * .92 + s1c * 2.1 + sh * .042 + s2 * .55 * .12 + fr * .22 * .63;
-    let b = .028 * (d1 * .58 + d2 * .14) + .012 + s1 * .7 + s1c * 1.9 + sh * .03 + s2 * .55 * .15 + fr * .22 * .29;
+    // white porcelain in cold moonlight, rimed with frost on the underside
+    const oy = Y * cp + z * sp, oz = -Y * sp + z * cp;
+    const fn = Math.sin(X * 47 + oy * 31) * Math.sin(oy * 53 - oz * 37) + .7 * Math.sin(oz * 61 + X * 23), fm = Math.max(0, Math.min(1, .5 + fn * .3 - oy * 1.1 + (X < 0 ? .15 : 0) - .15)), fm2 = fm * fm * (3 - 2 * fm), spk = Math.random() < .05 * fm2 ? .5 : 0;
+    const ch = (c) => { const v = ALB[c] * (KEY[c] * d1 * .86 + RIM[c] * d2 * .55 + AMB[c]) + (s1 * .8 + s1c * 1.3 + sh * .05) * KEY[c] + s2 * .5 * RIM[c] + fr * .3 * RIM[c]; return v * (1 - fm2 * .4) + fm2 * .4 * (.62 + .25 * d1) * KEY[c] + spk; };
+    const r = ch(0), gg = ch(1), b = ch(2);
     const i = (py * S + px) * 4; d[i] = 255 * Math.min(1, Math.pow(r, 1 / 2.2)); d[i + 1] = 255 * Math.min(1, Math.pow(gg, 1 / 2.2)); d[i + 2] = 255 * Math.min(1, Math.pow(b, 1 / 2.2)); d[i + 3] = 255;
   }
   g.putImageData(id, 0, 0);
@@ -39,7 +42,7 @@ export function createDrop({ canvas, words, page, onEgg }) {
   const FRAMES = 12, frames = []; let genI = 0;
   function genStep() { if (genI >= FRAMES) return; const S = Math.ceil(EL * 1.12 * DPR * 1.5); frames[genI] = eggFrame(genI / FRAMES * Math.PI * 2, S); genI++; setTimeout(genStep, 16); }
   genStep();
-  const fallbackEgg = (s) => { const g = ctx.createRadialGradient(-s * .12, -s * .16, 1, 0, 0, s * .5); g.addColorStop(0, '#6a6572'); g.addColorStop(.25, '#1c1920'); g.addColorStop(1, '#050304'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, s * .35, s * .47, 0, 0, 7); ctx.fill(); };
+  const fallbackEgg = (s) => { const g = ctx.createRadialGradient(-s * .12, -s * .16, 1, 0, 0, s * .5); g.addColorStop(0, '#fbfdff'); g.addColorStop(.3, '#c6d8ee'); g.addColorStop(1, '#3a5a86'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, s * .35, s * .47, 0, 0, 7); ctx.fill(); };
 
   // ---------- text -> particles ----------
   const parts = [], MAXP = 30000;
@@ -73,7 +76,10 @@ export function createDrop({ canvas, words, page, onEgg }) {
     SFX.splat(); voice('reg', { rate: e.rate, pan: pan(x), gain: 1 });
     if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(16);
     const sp = { x, y, R, rot: Math.random() * 6.28, white: blob(40, .6), yolk: blob(24, .14), s: new Spring(.15, { k: 55, c: 8 }), ys: new Spring(.4, { k: 260, c: 9 }), born: performance.now(),
-      yo: [(Math.random() - .5) * R * .18, (Math.random() - .5) * R * .18], drops: Array.from({ length: 8 }, () => ({ a: Math.random() * 6.28, d: 1.05 + Math.random() * .8, r: .03 + Math.random() * .06 })) };
+      yo: [(Math.random() - .5) * R * .18, (Math.random() - .5) * R * .18], drops: Array.from({ length: 8 }, () => ({ a: Math.random() * 6.28, d: 1.05 + Math.random() * .8, r: .03 + Math.random() * .06 })),
+      // winter: a puff of powder snow thrown up by the impact, and a few ice shards left behind
+      puff: Array.from({ length: 34 }, () => ({ a: Math.random() * 6.28, d: .5 + Math.random() * 1.5, r: .012 + Math.random() * .045, o: .25 + Math.random() * .6, rise: 6 + Math.random() * 26 })),
+      shards: Array.from({ length: 9 }, () => ({ a: Math.random() * 6.28, d: .85 + Math.random() * .75, l: .1 + Math.random() * .22, w: .02 + Math.random() * .035, rot: (Math.random() - .5) * 1.1 })) };
     sp.s.t = 1; sp.ys.t = 1; splats.push(sp); if (splats.length > 60) splats.shift();
     for (const w of words) { if (w.classList.contains('gone')) continue; const r = w.getBoundingClientRect(); const cx = Math.max(r.left, Math.min(x, r.right)), cy = Math.max(r.top, Math.min(y, r.bottom)); if (Math.hypot(cx - x, cy - y) < R * 1.05) shatterWord(w, x, y); }
     const n = 9 + (Math.random() * 5 | 0);
@@ -110,35 +116,42 @@ export function createDrop({ canvas, words, page, onEgg }) {
     const alb = smoothPath(s.white, R, k);
     // thin albumen: nearly clear, a whisper of milk, a contact shadow on the far side
     ctx.save(); ctx.translate(-lx * 3, -ly * 3); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill(alb); ctx.restore();
-    let g = ctx.createRadialGradient(0, 0, R * .2 * k, 0, 0, R * 1.15 * k); g.addColorStop(0, 'rgba(255,246,228,.10)'); g.addColorStop(1, 'rgba(255,240,220,.035)'); ctx.fillStyle = g; ctx.fill(alb);
+    let g = ctx.createRadialGradient(0, 0, R * .2 * k, 0, 0, R * 1.15 * k); g.addColorStop(0, 'rgba(232,244,255,.10)'); g.addColorStop(1, 'rgba(226,240,255,.035)'); ctx.fillStyle = g; ctx.fill(alb);
     // meniscus: bright on the lit side, dark on the shadow side
-    const lg = ctx.createLinearGradient(lx * R, ly * R, -lx * R, -ly * R); lg.addColorStop(0, 'rgba(255,248,232,.85)'); lg.addColorStop(.45, 'rgba(255,244,225,.18)'); lg.addColorStop(1, 'rgba(255,244,225,.05)');
+    const lg = ctx.createLinearGradient(lx * R, ly * R, -lx * R, -ly * R); lg.addColorStop(0, 'rgba(240,248,255,.85)'); lg.addColorStop(.45, 'rgba(228,240,255,.18)'); lg.addColorStop(1, 'rgba(228,240,255,.05)');
     ctx.lineWidth = 1.4; ctx.strokeStyle = lg; ctx.stroke(alb);
-    ctx.save(); ctx.clip(alb); const inner = smoothPath(s.white, R, k * .93); ctx.lineWidth = 4; const lg2 = ctx.createLinearGradient(-lx * R, -ly * R, lx * R, ly * R); lg2.addColorStop(0, 'rgba(255,250,240,.22)'); lg2.addColorStop(.5, 'rgba(255,250,240,0)'); ctx.strokeStyle = lg2; ctx.stroke(inner); ctx.restore();
+    ctx.save(); ctx.clip(alb); const inner = smoothPath(s.white, R, k * .93); ctx.lineWidth = 4; const lg2 = ctx.createLinearGradient(-lx * R, -ly * R, lx * R, ly * R); lg2.addColorStop(0, 'rgba(240,248,255,.22)'); lg2.addColorStop(.5, 'rgba(240,248,255,0)'); ctx.strokeStyle = lg2; ctx.stroke(inner); ctx.restore();
     // thick albumen around the yolk
     const thick = smoothPath(s.white, R, k * .5, .9);
-    g = ctx.createRadialGradient(s.yo[0], s.yo[1], R * .1, s.yo[0], s.yo[1], R * .62 * k); g.addColorStop(0, 'rgba(255,250,238,.2)'); g.addColorStop(1, 'rgba(255,250,238,.07)'); ctx.fillStyle = g; ctx.fill(thick);
+    g = ctx.createRadialGradient(s.yo[0], s.yo[1], R * .1, s.yo[0], s.yo[1], R * .62 * k); g.addColorStop(0, 'rgba(238,246,255,.2)'); g.addColorStop(1, 'rgba(238,246,255,.07)'); ctx.fillStyle = g; ctx.fill(thick);
     ctx.lineWidth = 1; ctx.strokeStyle = lg; ctx.globalAlpha = .55; ctx.stroke(thick); ctx.globalAlpha = 1;
-    s.drops.forEach(d => { const x = Math.cos(d.a) * R * d.d * k, y = Math.sin(d.a) * R * d.d * k * .88, r = R * d.r * k; ctx.beginPath(); ctx.ellipse(x, y, r, r * .8, d.a, 0, 7); ctx.fillStyle = 'rgba(255,244,228,.07)'; ctx.fill(); ctx.beginPath(); ctx.arc(x + lx * r * .45, y + ly * r * .45, r * .32, 0, 7); ctx.fillStyle = 'rgba(255,252,242,.7)'; ctx.fill(); });
+    s.drops.forEach(d => { const x = Math.cos(d.a) * R * d.d * k, y = Math.sin(d.a) * R * d.d * k * .88, r = R * d.r * k; ctx.beginPath(); ctx.ellipse(x, y, r, r * .8, d.a, 0, 7); ctx.fillStyle = 'rgba(232,242,255,.07)'; ctx.fill(); ctx.beginPath(); ctx.arc(x + lx * r * .45, y + ly * r * .45, r * .32, 0, 7); ctx.fillStyle = 'rgba(245,250,255,.7)'; ctx.fill(); });
     // specular streaks on the albumen
     ctx.globalCompositeOperation = 'lighter';
-    ctx.beginPath(); ctx.ellipse(lx * R * .55 * k, ly * R * .48 * k, R * .2 * k, R * .035 * k, Math.atan2(ly, lx) + Math.PI / 2, 0, 7); ctx.fillStyle = 'rgba(255,250,235,.22)'; ctx.fill();
-    ctx.beginPath(); ctx.ellipse(lx * R * .7 * k, ly * R * .62 * k, R * .06 * k, R * .015 * k, Math.atan2(ly, lx) + Math.PI / 2, 0, 7); ctx.fillStyle = 'rgba(255,252,245,.6)'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(lx * R * .55 * k, ly * R * .48 * k, R * .2 * k, R * .035 * k, Math.atan2(ly, lx) + Math.PI / 2, 0, 7); ctx.fillStyle = 'rgba(240,248,255,.22)'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(lx * R * .7 * k, ly * R * .62 * k, R * .06 * k, R * .015 * k, Math.atan2(ly, lx) + Math.PI / 2, 0, 7); ctx.fillStyle = 'rgba(245,250,255,.6)'; ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
     // yolk: glossy dome
     const yr = R * .3 * Math.min(1, k * 1.6) * yk, [ox, oy] = s.yo; if (yr > 1) {
       ctx.save(); ctx.translate(ox, oy);
-      g = ctx.createRadialGradient(0, 0, yr * .8, 0, 0, yr * 2.1); g.addColorStop(0, 'rgba(255,160,50,.22)'); g.addColorStop(1, 'rgba(255,160,50,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, yr * 2.1, 0, 7); ctx.fill(); // warm bounce
+      g = ctx.createRadialGradient(0, 0, yr * .8, 0, 0, yr * 2.1); g.addColorStop(0, 'rgba(150,200,255,.16)'); g.addColorStop(1, 'rgba(150,200,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, yr * 2.1, 0, 7); ctx.fill(); // cold bounce off the snow
       g = ctx.createRadialGradient(-lx * yr * .3, -ly * yr * .3, yr * .6, -lx * yr * .25, -ly * yr * .25, yr * 1.45); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-lx * yr * .25, -ly * yr * .25, yr * 1.45, 0, 7); ctx.fill(); // contact shadow
       const yp = smoothPath(s.yolk, yr, 1, .96);
-      g = ctx.createRadialGradient(lx * yr * .4, ly * yr * .4, yr * .05, 0, 0, yr * 1.05); g.addColorStop(0, '#FFE9A8'); g.addColorStop(.3, '#F3B547'); g.addColorStop(.75, '#C2700F'); g.addColorStop(1, '#7A3C06'); ctx.fillStyle = g; ctx.fill(yp);
-      ctx.save(); ctx.clip(yp); g = ctx.createRadialGradient(-lx * yr * .8, -ly * yr * .8, 0, -lx * yr * .8, -ly * yr * .8, yr); g.addColorStop(0, 'rgba(150,20,30,.4)'); g.addColorStop(1, 'rgba(150,20,30,0)'); ctx.fillStyle = g; ctx.fillRect(-yr, -yr, yr * 2, yr * 2); ctx.restore();
-      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,220,150,.35)'; ctx.stroke(yp);
+      g = ctx.createRadialGradient(lx * yr * .4, ly * yr * .4, yr * .05, 0, 0, yr * 1.05); g.addColorStop(0, '#FFF4D0'); g.addColorStop(.3, '#F1CB68'); g.addColorStop(.75, '#CF9A34'); g.addColorStop(1, '#80571E'); ctx.fillStyle = g; ctx.fill(yp);
+      ctx.save(); ctx.clip(yp); g = ctx.createRadialGradient(-lx * yr * .8, -ly * yr * .8, 0, -lx * yr * .8, -ly * yr * .8, yr); g.addColorStop(0, 'rgba(120,60,10,.3)'); g.addColorStop(1, 'rgba(120,60,10,0)'); ctx.fillStyle = g; ctx.fillRect(-yr, -yr, yr * 2, yr * 2); ctx.restore();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,238,200,.3)'; ctx.stroke(yp);
       const ha = Math.atan2(ly, lx) + Math.PI / 2;
       ctx.beginPath(); ctx.ellipse(lx * yr * .42, ly * yr * .42, yr * .34, yr * .15, ha, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fill();
       ctx.beginPath(); ctx.ellipse(lx * yr * .48, ly * yr * .48, yr * .12, yr * .055, ha, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
-      ctx.beginPath(); ctx.arc(-lx * yr * .55, -ly * yr * .55, yr * .05, 0, 7); ctx.fillStyle = 'rgba(255,240,200,.5)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(-lx * yr * .55, -ly * yr * .55, yr * .05, 0, 7); ctx.fillStyle = 'rgba(235,245,255,.55)'; ctx.fill();
       ctx.restore(); }
+    // ice shards: thin, glassy, lit from the same side as the albumen
+    s.shards.forEach(h => { const a = h.a, d = R * h.d * k, L = R * h.l * Math.min(1, k * 1.4), Wd = R * h.w; ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * d * .88); ctx.rotate(a + h.rot);
+      ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(-L * .25, Wd); ctx.lineTo(-L * .45, -Wd * .4); ctx.closePath(); const sg = ctx.createLinearGradient(-L * .4, -Wd, L, Wd); sg.addColorStop(0, 'rgba(150,200,250,.45)'); sg.addColorStop(.6, 'rgba(226,242,255,.85)'); sg.addColorStop(1, 'rgba(255,255,255,.95)'); ctx.fillStyle = sg; ctx.fill(); ctx.lineWidth = .7; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.stroke(); ctx.restore(); });
+    // powder snow: a puff that rises and settles into a faint dusting
+    const pf = Math.max(0, 1 - age / 2.2), dust = .1;
+    s.puff.forEach(p => { const dd = R * p.d * Math.min(1, k * 1.25), x = Math.cos(p.a) * dd, y = Math.sin(p.a) * dd * .88 - p.rise * Math.min(1, age * 1.6) * pf, r = R * p.r * (1 + age * .4 * pf);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = `rgba(240,248,255,${p.o * (pf * .8 + dust)})`; ctx.fill(); });
     ctx.restore();
     return age > 2.6 && !rebuilding && Math.abs(s.s.v) < .01;
   }
@@ -149,9 +162,9 @@ export function createDrop({ canvas, words, page, onEgg }) {
     ctx.save(); ctx.translate(s.x + s.z * .35, s.y + s.z * .45); ctx.rotate(s.rot); ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = `rgba(0,0,0,${.5 - Math.min(.4, s.z / 200)})`; ctx.fill(); ctx.restore();
     ctx.translate(s.x, s.y - s.z * .15); ctx.rotate(s.rot); const c = Math.cos(s.flip); ctx.scale(1, Math.max(.15, Math.abs(c)));
     const poly = () => { ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
-    ctx.save(); ctx.translate(0, 1.6); poly(); ctx.fillStyle = '#d9c9a8'; ctx.fill(); ctx.restore(); // shell thickness / membrane edge
-    poly(); if (c > 0) { const g = ctx.createLinearGradient(-6, -6, 6, 6); g.addColorStop(0, '#4a4550'); g.addColorStop(.35, '#141117'); g.addColorStop(1, '#050304'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(241,216,152,.55)'; }
-    else { const g = ctx.createLinearGradient(-6, -6, 6, 6); g.addColorStop(0, '#f2e6cc'); g.addColorStop(1, '#bfa77c'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(120,80,30,.6)'; }
+    ctx.save(); ctx.translate(0, 1.6); poly(); ctx.fillStyle = '#9fb4cd'; ctx.fill(); ctx.restore(); // shell thickness / membrane edge
+    poly(); if (c > 0) { const g = ctx.createLinearGradient(-6, -6, 6, 6); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, '#dbe8f6'); g.addColorStop(1, '#9db4d0'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(210,230,250,.7)'; }
+    else { const g = ctx.createLinearGradient(-6, -6, 6, 6); g.addColorStop(0, '#e9f1fa'); g.addColorStop(1, '#8aa2c0'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(60,90,130,.6)'; }
     ctx.lineWidth = .8; ctx.stroke(); ctx.restore();
   }
   let dt_ = .016, last = performance.now(), running = false;
@@ -181,7 +194,7 @@ export function createDrop({ canvas, words, page, onEgg }) {
       ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(e.tx + so * .55, e.ty + so * .7, sr, sr * .8, 0, 0, 7); ctx.fill();
       if (u >= 1) { if (e.impact < 0) { e.impact = now; SFX.tick(1.3); } const it = (now - e.impact) / 1000;
         ctx.save(); ctx.translate(e.tx, e.ty); ctx.rotate(e.spin); ctx.scale(1 + it * 2.4, 1 - it * 2.2); const sz = EL * 1.12; const f = frames[((Math.round(e.phi / 6.283 * FRAMES) % FRAMES) + FRAMES) % FRAMES]; if (f) ctx.drawImage(f, -sz / 2, -sz / 2, sz, sz); else fallbackEgg(EL);
-        ctx.strokeStyle = 'rgba(255,214,140,.9)'; ctx.lineWidth = 1; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28 + e.spin; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * EL * .22, Math.sin(a) * EL * .3); ctx.lineTo(Math.cos(a + .3) * EL * .36, Math.sin(a + .3) * EL * .42); ctx.stroke(); } ctx.restore();
+        ctx.strokeStyle = 'rgba(214,236,255,.95)'; ctx.lineWidth = 1; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28 + e.spin; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * EL * .22, Math.sin(a) * EL * .3); ctx.lineTo(Math.cos(a + .3) * EL * .36, Math.sin(a + .3) * EL * .42); ctx.stroke(); } ctx.restore();
         if (it > .07) { eggs.splice(i, 1); splat(e); } continue; }
       ctx.save(); ctx.translate(x, y); ctx.rotate(e.spin); const sz = EL * 1.12 * sc; ctx.globalAlpha = Math.min(1, e.t / .08);
       const f = frames[((Math.round(e.phi / 6.283 * FRAMES) % FRAMES) + FRAMES) % FRAMES]; if (f) ctx.drawImage(f, -sz / 2, -sz / 2, sz, sz); else fallbackEgg(EL * sc); ctx.restore(); }

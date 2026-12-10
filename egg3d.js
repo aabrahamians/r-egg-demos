@@ -1,4 +1,4 @@
-// Hyper-real obsidian egg (three.js). Same API as egg2d.js:
+// Hyper-real porcelain egg in cold moonlight, with creeping frost and icy fractures (three.js). Same API as egg2d.js:
 //   hitTest(x,y) -> hit|null, crack(hit, stage), hatch(hit), rect() -> {cx,top,bottom,h}, fade(o), stop()
 import * as THREE from 'three';
 
@@ -10,39 +10,53 @@ const LEN = CUM[CUM.length - 1];
 function atL(l) { l = Math.max(0, Math.min(LEN, l)); let lo = 0, hi = CUM.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (CUM[m] < l) lo = m; else hi = m; } const f = (l - CUM[lo]) / ((CUM[hi] - CUM[lo]) || 1); const p = FINE[lo].clone().lerp(FINE[hi], f); return { r: p.x, y: p.y, v: (lo + f) / (FINE.length - 1) }; }
 function lAtV(v) { const i = Math.max(0, Math.min(FINE.length - 1, v * (FINE.length - 1))); const a = Math.floor(i), b = Math.min(FINE.length - 1, a + 1); return CUM[a] + (CUM[b] - CUM[a]) * (i - a); }
 
-export async function createEgg3D(container, { mobile = false } = {}) {
+export async function createEgg3D(container, { mobile = false, ice = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   if (!renderer.getContext()) throw new Error('no webgl');
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.6 : 1.75));
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const cv = renderer.domElement; cv.className = 'egg3d'; container.appendChild(cv);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 50);
 
-  // ---- noir studio environment for reflections ----
+  // ---- moonlit winter environment for reflections ----
   const pm = new THREE.PMREMGenerator(renderer);
   const env = new THREE.Scene();
-  env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.MeshBasicMaterial({ color: 0x040203, side: THREE.BackSide })));
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.MeshBasicMaterial({ color: 0x03060c, side: THREE.BackSide })));
   const panel = (w, h, col, k, pos) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...pos); m.lookAt(0, 0, 0); env.add(m); };
-  panel(5, 1.6, '#ffd9a8', 4.5, [0, 6, 2]);      // overhead softbox
-  panel(1.0, 6, '#b3222c', 3.2, [5, 0.6, -3]);    // oxblood rim strip
-  panel(0.8, 4, '#c9a24b', 1.6, [-5, 1, 1.5]);    // brass kicker
+  panel(5, 1.6, '#dcecff', 4.5, [0, 6, 2]);      // overhead moon softbox
+  panel(1.0, 6, '#6fa9ff', 3.2, [5, 0.6, -3]);    // cold blue rim strip
+  panel(0.8, 4, '#c3d4e8', 1.6, [-5, 1, 1.5]);    // silver kicker
   panel(3, 0.5, '#ffffff', 0.5, [0, 0.6, 6]);     // faint front catch-light
   scene.environment = pm.fromScene(env, 0.035).texture;
 
   // ---- lights ----
-  const key = new THREE.SpotLight(0xffdcb0, 38, 0, 0.42, 0.75, 2); key.position.set(0.9, 3.4, 2.1); key.target.position.set(0, -0.1, 0);
+  const key = new THREE.SpotLight(0xd4e6ff, 40, 0, 0.44, 0.78, 2); key.position.set(0.9, 3.4, 2.1); key.target.position.set(0, -0.1, 0);
   key.castShadow = true; key.shadow.mapSize.set(mobile ? 768 : 1024, mobile ? 768 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4; scene.add(key, key.target);
-  const rim = new THREE.DirectionalLight(0xb3222c, 2.4); rim.position.set(2.2, 1.2, -3); scene.add(rim);
-  const kick = new THREE.DirectionalLight(0xc9a24b, 0.5); kick.position.set(-3, 0.6, 1); scene.add(kick);
-  scene.add(new THREE.HemisphereLight(0x2a1810, 0x050203, 0.25));
-  const crackLight = new THREE.PointLight(0xffb050, 0, 1.6, 2); scene.add(crackLight);
-  const coreLight = new THREE.PointLight(0xffc070, 0, 4, 2); scene.add(coreLight);
+  const rim = new THREE.DirectionalLight(0x74b0ff, 3.0); rim.position.set(2.2, 1.2, -3); scene.add(rim);
+  const kick = new THREE.DirectionalLight(0xb4c8e4, 0.55); kick.position.set(-3, 0.6, 1); scene.add(kick);
+  scene.add(new THREE.HemisphereLight(0x1f3358, 0x040a16, 0.34));
+  const crackLight = new THREE.PointLight(0x8fd0ff, 0, 1.6, 2); scene.add(crackLight);
+  const coreLight = new THREE.PointLight(0xbfe3ff, 0, 4, 2); scene.add(coreLight);
 
   // floor: shadow catcher + soft contact shadow
   const floorY = -H / 2;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.75 })); floor.rotation.x = -Math.PI / 2; floor.position.y = floorY; floor.receiveShadow = true; scene.add(floor);
+  const padC = document.createElement('canvas'); padC.width = padC.height = 512; const padA = document.createElement('canvas'); padA.width = padA.height = 512;
+  { const g = padC.getContext('2d'); g.fillStyle = '#b9cde6'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2600; i++) { const b = Math.random(); g.fillStyle = b < .55 ? `rgba(255,255,255,${Math.random() * .22})` : `rgba(70,100,150,${Math.random() * .14})`; g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, .6 + Math.random() * 3.2, 0, 7); g.fill(); }
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${.35 + Math.random() * .5})`; g.fillRect(Math.random() * 512, Math.random() * 512, 1.4, 1.4); }
+    const a = padA.getContext('2d'); const id = a.createImageData(512, 512), d = id.data;
+    for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const r = Math.hypot(x - 256, y - 256) / 256, k = Math.max(0, 1 - r), v = Math.pow(k, 1.9) * 255 + (Math.random() - .5) * 7, o = (y * 512 + x) * 4; d[o] = d[o + 1] = d[o + 2] = Math.max(0, Math.min(255, v)); d[o + 3] = 255; }
+    a.putImageData(id, 0, 0); }
+  const padT = new THREE.CanvasTexture(padC); padT.colorSpace = THREE.SRGBColorSpace; padT.anisotropy = 4;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.MeshStandardMaterial({ map: padT, alphaMap: new THREE.CanvasTexture(padA), transparent: true, roughness: 0.9, metalness: 0, emissive: 0x0a1830, emissiveIntensity: 0.4, depthWrite: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = floorY - 0.001; floor.receiveShadow = true; scene.add(floor);
+  // soft drifts of snow banked around the foot of the egg
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xaec3dc, roughness: 0.95, metalness: 0, emissive: 0x0b1a33, emissiveIntensity: 0.5 });
+  const driftG = new THREE.Group(); driftG.position.y = floorY; scene.add(driftG);
+  const drift = (x, z, sx, sy, sz, seed) => { const geo = new THREE.SphereGeometry(1, 40, 20), P = geo.attributes.position; for (let k = 0; k < P.count; k++) { const px = P.getX(k), py = P.getY(k), pz = P.getZ(k); const n = 1 + .13 * Math.sin(px * 3.1 + seed) * Math.cos(pz * 2.7 + seed * 1.7) + .07 * Math.sin(px * 7.3 + pz * 5.1 + seed); P.setXYZ(k, px * n, Math.max(py, -.05) * n, pz * n); } geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, snowMat); m.scale.set(sx, sy, sz); m.position.set(x, 0, z); m.rotation.y = seed; m.receiveShadow = true; driftG.add(m); };
+  [[-0.4, 0.3, .26, .075, .17, 1], [0.38, 0.33, .22, .06, .15, 2.4], [-0.6, -0.08, .22, .07, .2, 3.1], [0.6, 0.0, .2, .055, .17, 4.2], [-0.26, -0.5, .3, .1, .2, 5.5], [0.36, -0.46, .26, .08, .19, 6.3], [0.0, 0.52, .16, .04, .1, 7.7]].forEach(a => drift(...a));
   const cs = document.createElement('canvas'); cs.width = cs.height = 128; { const g = cs.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(.45, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cs), transparent: true, depthWrite: false })); contact.rotation.x = -Math.PI / 2; contact.position.y = floorY + 0.002; scene.add(contact);
 
@@ -51,15 +65,15 @@ export async function createEgg3D(container, { mobile = false } = {}) {
   const mk = () => { const c = document.createElement('canvas'); c.width = TW; c.height = TH; return [c, c.getContext('2d')]; };
   const [colC, colG] = mk(), [bumpC, bumpG] = mk(), [emC, emG] = mk(), [metC, metG] = mk(), [rouC, rouG] = mk();
   // crack lines are painted on their own layer, composited over the shell in the shader (a fissure stays dark
-  // even when the gold light inside glows, which washed out on the white shell when cracks were painted into the albedo)
+  // even when the light inside glows, which washed out on the white shell when cracks were painted into the albedo)
   const [crkC, crkG] = mk(); crkG.fillStyle = '#000'; crkG.fillRect(0, 0, TW, TH);
-  // base colour: porcelain-white shell with soft mottling and subtle warm speckles
-  colG.fillStyle = '#F1EBDF'; colG.fillRect(0, 0, TW, TH);
-  for (let i = 0; i < 260; i++) { const warm = Math.random() < .6; colG.fillStyle = warm ? `rgba(214,188,150,${Math.random() * 0.07})` : `rgba(255,255,252,${Math.random() * 0.25})`; colG.beginPath(); colG.ellipse(Math.random() * TW, Math.random() * TH, 20 + Math.random() * 120, 10 + Math.random() * 60, Math.random() * 3, 0, 7); colG.fill(); }
-  // speckles: small pigment flecks, warm brown/tan, a few darker
+  // base colour: porcelain-white shell, cool in the moonlight, with soft mottling and faint slate speckles
+  colG.fillStyle = '#EEF3F8'; colG.fillRect(0, 0, TW, TH);
+  for (let i = 0; i < 260; i++) { const warm = Math.random() < .6; colG.fillStyle = warm ? `rgba(168,192,222,${Math.random() * 0.08})` : `rgba(255,255,255,${Math.random() * 0.25})`; colG.beginPath(); colG.ellipse(Math.random() * TW, Math.random() * TH, 20 + Math.random() * 120, 10 + Math.random() * 60, Math.random() * 3, 0, 7); colG.fill(); }
+  // speckles: small pigment flecks, slate and blue-grey, a few darker
   const speckles = Math.round(TW * TH / 900);
   for (let i = 0; i < speckles; i++) { const x = Math.random() * TW, y = Math.random() * TH, r = (0.6 + Math.random() * 2.2) * TW / 2048 * 2.2; const t = Math.random();
-    colG.fillStyle = t < .55 ? `rgba(170,130,86,${.10 + Math.random() * .16})` : t < .9 ? `rgba(196,162,116,${.10 + Math.random() * .14})` : `rgba(120,86,56,${.08 + Math.random() * .12})`;
+    colG.fillStyle = t < .55 ? `rgba(120,142,172,${.09 + Math.random() * .14})` : t < .9 ? `rgba(150,170,198,${.09 + Math.random() * .12})` : `rgba(78,96,124,${.07 + Math.random() * .1})`;
     colG.beginPath(); colG.ellipse(x, y, r, r * (.6 + Math.random() * .5), Math.random() * 3, 0, 7); colG.fill(); }
   // eggshell pores: fine grain plus pits, shared with the colour so pits read as slightly darker
   { const id = bumpG.createImageData(TW, TH), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = 128 + (Math.random() - 0.5) * 30 + (Math.random() < 0.014 ? -70 : 0); d[i] = d[i + 1] = d[i + 2] = n; d[i + 3] = 255; } bumpG.putImageData(id, 0, 0); bumpG.filter = 'blur(0.7px)'; bumpG.drawImage(bumpC, 0, 0); bumpG.filter = 'none'; }
@@ -68,29 +82,71 @@ export async function createEgg3D(container, { mobile = false } = {}) {
   rouG.fillStyle = 'rgb(140,140,140)'; rouG.fillRect(0, 0, TW, TH);
   for (let i = 0; i < 500; i++) { rouG.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.06})`; rouG.beginPath(); rouG.arc(Math.random() * TW, Math.random() * TH, 10 + Math.random() * 70, 0, 7); rouG.fill(); }
   metG.fillStyle = '#000'; metG.fillRect(0, 0, TW, TH); emG.fillStyle = '#000'; emG.fillRect(0, 0, TW, TH);
-  // engraved brass medallion with an R, facing the camera (u = 0 / 1)
+  // engraved pewter medallion with an R, facing the camera (u = 0 / 1)
   function medallion() {
     const lm = atL(LEN * 0.5), pxU = TW / (2 * Math.PI * lm.r), pxV = TH / LEN, rr = 0.075, cy = (1 - lm.v) * TH;
     [0, TW].forEach(cx => {
       [[colG, null], [metG, '#fff'], [rouG, 'rgb(60,60,60)'], [bumpG, null]].forEach(([g, solid]) => {
         g.save(); g.translate(cx, cy); g.scale(pxU, pxV);
-        const gold = solid || (() => { const gr = g.createLinearGradient(-rr, -rr, rr, rr); gr.addColorStop(0, '#f6dfa0'); gr.addColorStop(.45, '#c9a24b'); gr.addColorStop(.75, '#7c5e22'); gr.addColorStop(1, '#e2c27a'); return gr; })();
+        const gold = solid || (() => { const gr = g.createLinearGradient(-rr, -rr, rr, rr); gr.addColorStop(0, '#f4faff'); gr.addColorStop(.45, '#a9c0d8'); gr.addColorStop(.75, '#5d748d'); gr.addColorStop(1, '#d3e3f3'); return gr; })();
         if (g === bumpG) { g.strokeStyle = 'rgb(60,60,60)'; g.fillStyle = 'rgb(70,70,70)'; } else { g.strokeStyle = gold; g.fillStyle = gold; }
         g.lineWidth = 0.004; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.stroke(); g.lineWidth = 0.0016; g.beginPath(); g.arc(0, 0, rr * 0.86, 0, 7); g.stroke();
-        g.font = `900 ${rr * 1.25}px "Bodoni Moda", Didot, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('R', 0, rr * 0.08);
         g.restore();
+        if (g !== bumpG) { // the R is set in real pixel sizes (tiny unit-space font sizes get their advances rounded, which pushed it off-centre)
+          g.save(); g.translate(cx, cy); g.scale(pxU / pxV, 1); const fs = rr * pxV * 1.15, hh = rr * pxV;
+          if (solid) g.fillStyle = solid; else { const gr = g.createLinearGradient(-hh, -hh, hh, hh); gr.addColorStop(0, '#f4faff'); gr.addColorStop(.45, '#a9c0d8'); gr.addColorStop(.75, '#5d748d'); gr.addColorStop(1, '#d3e3f3'); g.fillStyle = gr; }
+          g.font = `500 ${fs}px "Jost", "Avenir Next", Futura, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const m = g.measureText('R'); g.fillText('R', 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); g.restore();
+        } else { g.save(); g.translate(cx, cy); g.scale(pxU / pxV, 1); g.fillStyle = 'rgb(70,70,70)'; g.font = `500 ${rr * pxV * 1.15}px "Jost", "Avenir Next", Futura, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const m = g.measureText('R'); g.fillText('R', 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); g.restore(); }
       });
     });
   }
-  try { await document.fonts.load('900 40px "Bodoni Moda"'); } catch (e) {}
+  // creeping frost: fern-like rime crystals, hoar speckle and a cold haze, thickest low on the shell and spreading up one side
+  function frostShell() {
+    const cx0 = 0.925 * TW, wrapD = x => { let d = Math.abs(x - cx0); return Math.min(d, TW - d); };
+    const hz = (x, y) => Math.sin(x / TW * 17 + 1.3) * .5 + Math.sin(x / TW * 41 + y / TH * 9) * .3 + Math.sin(y / TH * 23 - x / TW * 11) * .2;
+    const cover = (x, y) => {
+      const side = Math.exp(-Math.pow(wrapD(x) / (TW * 0.15), 2)), v = y / TH;           // v: 0 = tip of the egg, 1 = base
+      const edge = 0.9 - 0.5 * side + hz(x, y) * 0.07;                                  // frost line: climbs higher on the creeping side
+      return Math.max(0, Math.min(1, (v - edge) / 0.14)) * (0.12 + 0.88 * side);
+    };
+    const lm = atL(LEN * 0.5), pxU = TW / (2 * Math.PI * lm.r), pxV = TH / LEN, medY = (1 - lm.v) * TH;
+    const nearMed = (x, y) => { const dx = Math.min(Math.abs(x), Math.abs(x - TW)) / pxU, dy = (y - medY) / pxV; return dx * dx + dy * dy < 0.115 * 0.115; };
+    const lines = [];
+    const fern = (p, x, y, ang, len, depth) => {
+      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len; p.moveTo(x, y); p.lineTo(x2, y2);
+      if (depth <= 0) return;
+      const n = 3;
+      for (let k = 1; k <= n; k++) { const t = k / (n + 1), bx = x + (x2 - x) * t, by = y + (y2 - y) * t, bl = len * 0.46 * (1 - t * 0.5); fern(p, bx, by, ang + 0.9, bl, depth - 1); fern(p, bx, by, ang - 0.9, bl, depth - 1); }
+    };
+    const N = mobile ? 170 : 260;
+    for (let i = 0, tries = 0; i < N && tries < N * 30; tries++) {
+      const x = Math.random() * TW, y = TH * (0.3 + Math.random() * 0.7); if (Math.random() > cover(x, y) * 1.25 || nearMed(x, y)) continue; i++;
+      const len = (0.014 + Math.random() * 0.05) * TH * (0.6 + cover(x, y) * 0.7) * 1.9;
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.5 + (Math.random() < .25 ? Math.PI : 0), p = new Path2D(), px = x, py = y;
+      const L = len * 3.2; fern(p, px, py, ang, L * 0.5, 2); lines.push([p, x, y]);
+    }
+    const stroke = (g, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; lines.forEach(([p, x]) => { [0, TW, -TW].forEach(o => { if (o && Math.abs(x + o - TW / 2) > TW / 2 + 160) return; g.save(); g.translate(o, 0); g.stroke(p); g.restore(); }); }); };
+    // haze first (soft, cold, translucent)
+    for (let i = 0; i < 200; i++) { const x = Math.random() * TW, y = TH * (0.35 + Math.random() * 0.65), c = cover(x, y); if (Math.random() > c || nearMed(x, y)) continue; const r = 30 + Math.random() * 110;
+      [0, TW, -TW].forEach(o => { const gr = colG.createRadialGradient(x + o, y, 0, x + o, y, r); gr.addColorStop(0, `rgba(226,240,255,${0.42 * c})`); gr.addColorStop(1, 'rgba(226,240,255,0)'); colG.fillStyle = gr; colG.fillRect(x + o - r, y - r, r * 2, r * 2); }); }
+    // hoar speckle
+    const M = Math.round(TW * TH / 400);
+    for (let i = 0; i < M; i++) { const x = Math.random() * TW, y = TH * (0.3 + Math.random() * 0.7), c = cover(x, y); if (Math.random() > c * c * 0.9 || nearMed(x, y)) continue; const r = 0.5 + Math.random() * 1.6 * TW / 2048, a = 0.25 + Math.random() * 0.6;
+      colG.fillStyle = `rgba(240,248,255,${a})`; colG.fillRect(x, y, r, r); bumpG.fillStyle = 'rgba(190,190,190,.3)'; bumpG.fillRect(x, y, r, r); }
+    // crystals: bright core line over a wider pale halo; raised in the bump map, glossy in roughness
+    stroke(colG, 'rgba(210,230,252,.34)', 4.4 * TW / 2048); stroke(colG, 'rgba(250,253,255,.96)', 1.7 * TW / 2048);
+    stroke(bumpG, 'rgba(190,190,190,.55)', 1.6 * TW / 2048); stroke(rouG, 'rgb(96,96,96)', 1.6 * TW / 2048);
+  }
+  try { await document.fonts.load('500 40px "Jost"'); } catch (e) {}
   medallion();
+  frostShell();
   const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
   const crkT = tex(crkC, false);
   const colT = tex(colC, true), bumpT = tex(bumpC), emT = tex(emC, true), metT = tex(metC), rouT = tex(rouC);
   const shellMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: colT, metalness: 1, metalnessMap: metT, roughness: 1, roughnessMap: rouT, bumpMap: bumpT, bumpScale: 1.1,
     clearcoat: 0.32, clearcoatRoughness: 0.38,   // faint satin sheen, not a mirror
-    sheen: 0.55, sheenColor: new THREE.Color('#FFDDB8'), sheenRoughness: 0.7,   // soft subsurface-like warmth at grazing angles
-    emissive: new THREE.Color(1, 0.72, 0.38), emissiveMap: emT, emissiveIntensity: 0, envMapIntensity: 0.85 });
+    sheen: 0.6, sheenColor: new THREE.Color('#BCDBFF'), sheenRoughness: 0.65,   // soft cold bloom at grazing angles
+    emissive: new THREE.Color(0.5, 0.78, 1.0), emissiveMap: emT, emissiveIntensity: 0, envMapIntensity: 0.85 });
   shellMat.onBeforeCompile = (shader) => {
     shader.uniforms.crackLineMap = { value: crkT };
     shader.uniforms.crackGlow = crackGlowU = { value: 0 };
@@ -98,11 +154,11 @@ export async function createEgg3D(container, { mobile = false } = {}) {
       .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D crackLineMap;\nuniform float crackGlow;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float crackLine = smoothstep(0.12, 0.55, texture2D(crackLineMap, vMapUv).r);
-        // fissure: dark umber cut in the porcelain, lit by the gold inside so the line reads warm amber
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.035, 0.018), crackLine);
-        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.42, 0.08) * (0.05 + 0.16 * crackGlow), crackLine * 0.9);`)
+        // fissure: a deep blue-black cut in the porcelain with a cold blue-white glow bleeding out of it, like a fracture in frozen glass
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.045, 0.085), crackLine);
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.55, 0.82, 1.0) * (0.06 + 0.26 * crackGlow), crackLine * 0.9);`)
   };
-  const innerMat = new THREE.MeshStandardMaterial({ color: 0xe6d8bd, roughness: 0.75, metalness: 0, emissive: 0xffa850, emissiveIntensity: 0.18, side: THREE.DoubleSide });
+  const innerMat = new THREE.MeshStandardMaterial({ color: 0xd9e9f7, roughness: 0.42, metalness: 0, emissive: 0x7fbcf0, emissiveIntensity: 0.22, side: THREE.DoubleSide });
 
   // ---- the egg ----
   const pivot = new THREE.Group(); pivot.position.y = floorY; scene.add(pivot);
@@ -114,7 +170,7 @@ export async function createEgg3D(container, { mobile = false } = {}) {
   function layout() {
     W = container.clientWidth || innerWidth; Hh = container.clientHeight || innerHeight; renderer.setSize(W, Hh, false); cv.style.width = W + 'px'; cv.style.height = Hh + 'px';
     camera.aspect = W / Hh; const needH = Math.max(H / 0.42, (0.9 / 0.66) / camera.aspect); const dist = (needH / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    camera.position.set(0, 0.42, dist); camera.lookAt(0, -0.05 + (W < 700 ? 0.06 : 0), 0); camera.updateProjectionMatrix();
+    camera.position.set(0, 0.42, dist); camera.lookAt(0, -0.05 + (W < 700 ? 0.06 : 0), 0); camera.updateProjectionMatrix(); driftG.scale.setScalar(W < 700 ? 0.7 : 1);
   }
   layout(); addEventListener('resize', layout);
 
@@ -137,28 +193,82 @@ export async function createEgg3D(container, { mobile = false } = {}) {
   function strokeAll(g, poly, style, w, blur, col) { [-TW, 0, TW].forEach(o => { g.save(); g.translate(o, 0); g.beginPath(); poly.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineJoin = 'miter'; g.lineCap = 'round'; g.strokeStyle = style; g.lineWidth = w; if (blur) { g.shadowColor = col; g.shadowBlur = blur; } g.stroke(); g.restore(); }); }
   function walk(th, l, ang, len, step, jitter, branches, out, depth = 0) {
     const pts = [[th, l]]; let d = 0;
-    while (d < len) { ang += (Math.random() - 0.5) * jitter + (Math.random() < 0.08 ? (Math.random() - 0.5) * 1.2 : 0); const s = step * (0.6 + Math.random() * 0.8); const r = Math.max(0.02, atL(l).r);
+    while (d < len) { ang += (Math.random() < 0.24 ? (Math.random() - 0.5) * 1.6 : (Math.random() - 0.5) * jitter * 0.25); const s = step * (0.8 + Math.random() * 0.6); const r = Math.max(0.02, atL(l).r);
       th += Math.cos(ang) * s / r; l += Math.sin(ang) * s; if (l < 0.03 || l > LEN - 0.03) break; d += s; pts.push([th, l]);
       if (depth < 1 && Math.random() < branches) walk(th, l, ang + (Math.random() < 0.5 ? 1 : -1) * (0.5 + Math.random() * 0.7), len * (0.25 + Math.random() * 0.35), step, jitter, branches * 0.5, out, depth + 1); }
     out.push({ pts, w: depth ? 0.6 : 1 }); return pts;
   }
   function drawCracks(list, crush) {
     for (const c of list) { const poly = path(c.pts);
-      strokeAll(emG, poly, 'rgba(255,140,40,0.07)', 9 * c.w, 0); strokeAll(emG, poly, 'rgba(255,175,70,0.25)', 4 * c.w, 4, 'rgba(255,160,60,1)'); strokeAll(emG, poly, 'rgba(255,200,120,0.35)', 1.2 * c.w, 0);
+      strokeAll(colG, poly, 'rgba(228,242,255,0.30)', 9 * c.w, 0); strokeAll(emG, poly, 'rgba(110,185,255,0.08)', 9 * c.w, 0); strokeAll(emG, poly, 'rgba(150,212,255,0.26)', 4 * c.w, 4, 'rgba(140,205,255,1)'); strokeAll(emG, poly, 'rgba(228,246,255,0.4)', 1.2 * c.w, 0);
       strokeAll(bumpG, poly, 'rgb(20,20,20)', 3 * c.w, 0); strokeAll(rouG, poly, 'rgb(230,230,230)', 3 * c.w, 0);
       strokeAll(crkG, poly, 'rgba(255,255,255,0.3)', 7 * c.w, 0); strokeAll(crkG, poly, '#fff', 3.6 * c.w, 0); }
     if (crush) { const [th, l, rr] = crush; const poly = path(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2, rad = rr * (0.7 + Math.random() * 0.6), r = Math.max(0.05, atL(l).r); return [th + Math.cos(a) * rad / r, l + Math.sin(a) * rad]; }));
-      strokeAll(emG, poly, 'rgba(255,200,110,0.75)', 1.6, 6, 'rgba(255,170,60,1)'); strokeAll(bumpG, poly, 'rgb(30,30,30)', 2.4, 0); strokeAll(crkG, poly, 'rgba(255,255,255,0.6)', 3.4, 0); strokeAll(crkG, poly, '#fff', 1.8, 0); }
+      strokeAll(colG, poly, 'rgba(228,242,255,0.4)', 6, 0); strokeAll(emG, poly, 'rgba(200,236,255,0.75)', 1.6, 6, 'rgba(140,205,255,1)'); strokeAll(bumpG, poly, 'rgb(30,30,30)', 2.4, 0); strokeAll(crkG, poly, 'rgba(255,255,255,0.6)', 3.4, 0); strokeAll(crkG, poly, '#fff', 1.8, 0); }
     [emT, bumpT, colT, rouT, crkT].forEach(t => t.needsUpdate = true);
   }
   let lastHit = null;
   function crack(hit, stage) { // stage 1..N
     lastHit = hit; const th = hit.uv.x * 2 * Math.PI, l = lAtV(hit.uv.y); const list = [];
-    const n = 2 + stage; for (let i = 0; i < n; i++) walk(th, l, (i / n) * Math.PI * 2 + Math.random() * 0.8, 0.13 + stage * 0.05 + Math.random() * 0.07, 0.024, 0.42, 0.1, list);
+    const n = 2 + stage; for (let i = 0; i < n; i++) walk(th, l, (i / n) * Math.PI * 2 + Math.random() * 0.8, 0.13 + stage * 0.05 + Math.random() * 0.07, 0.03, 0.3, 0.11, list);
     drawCracks(list, stage >= 2 ? [th, l, 0.02 + stage * 0.012] : null);
     emTarget = 0.8 + stage * 0.9; crackTarget = 0.35 + stage * 0.45;
     const p = hit.point.clone(); const nrm = p.clone().setY(p.y * 0.6).normalize(); crackLight.position.copy(egg.localToWorld(p.add(nrm.multiplyScalar(0.22))));
     wob.vz += -hit.side * (1.4 + stage * 0.5); wob.vx += 0.6;
+  }
+
+  // ---- particles: a glittering burst of ice dust ----
+  let burst = null;
+  const dotC = document.createElement('canvas'); dotC.width = dotC.height = 64; { const g = dotC.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(210,235,255,.6)'); gr.addColorStop(1, 'rgba(180,220,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+  const dotT = new THREE.CanvasTexture(dotC);
+  function spawnBurst(origin, n, speed) {
+    if (burst) { scene.remove(burst); burst.geometry.dispose(); }
+    const pos = new Float32Array(n * 3), vel = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = origin.x; pos[i * 3 + 1] = origin.y; pos[i * 3 + 2] = origin.z;
+      const a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1), sp = speed * (0.25 + Math.random() * 0.85);
+      vel[i * 3] = Math.sin(b) * Math.cos(a) * sp; vel[i * 3 + 1] = Math.abs(Math.cos(b)) * sp * 0.9 + 0.3; vel[i * 3 + 2] = Math.sin(b) * Math.sin(a) * sp; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    burst = new THREE.Points(geo, new THREE.PointsMaterial({ map: dotT, size: 0.05, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xd2e8ff, sizeAttenuation: true }));
+    burst.userData = { vel, t: 0 }; burst.frustumCulled = false; scene.add(burst);
+  }
+  function stepBurst(dt) {
+    if (!burst) return; const u = burst.userData, p = burst.geometry.attributes.position; u.t += dt;
+    for (let i = 0; i < p.count; i++) { u.vel[i * 3 + 1] -= 1.1 * dt; for (let k = 0; k < 3; k++) { p.array[i * 3 + k] += u.vel[i * 3 + k] * dt; u.vel[i * 3 + k] *= 1 - dt * 0.9; } }
+    p.needsUpdate = true; burst.material.opacity = Math.max(0, 1 - u.t * 0.6); if (u.t > 1.8) { scene.remove(burst); burst.geometry.dispose(); burst = null; }
+  }
+
+  // ---- experimental (?exp=1): the egg is sealed in ice, and you have to break it first ----
+  let iceMesh = null, iceG = null, iceT = null; const iceFrags = [];
+  if (ice) {
+    const [iceC, g] = mk(); iceG = g; g.clearRect(0, 0, TW, TH);
+    g.fillStyle = 'rgba(170,210,250,.26)'; g.fillRect(0, 0, TW, TH);
+    for (let i = 0; i < 420; i++) { const y = TH * (0.2 + Math.random() * 0.8), r = 14 + Math.random() * 90; g.fillStyle = `rgba(235,245,255,${Math.random() * 0.10})`; g.beginPath(); g.ellipse(Math.random() * TW, y, r * 1.6, r, 0, 0, 7); g.fill(); }
+    for (let i = 0; i < 1500; i++) { g.strokeStyle = `rgba(255,255,255,${0.08 + Math.random() * 0.22})`; g.lineWidth = 1; g.beginPath(); g.arc(Math.random() * TW, Math.random() * TH, 1 + Math.random() * 3.5, 0, 7); g.stroke(); }
+    iceT = new THREE.CanvasTexture(iceC); iceT.colorSpace = THREE.SRGBColorSpace; iceT.anisotropy = 4;
+    const bC = document.createElement('canvas'); bC.width = 256; bC.height = 128; { const bg = bC.getContext('2d'); const id = bg.createImageData(256, 128); for (let i = 0; i < id.data.length; i += 4) { const n = 128 + (Math.random() - .5) * 90; id.data[i] = id.data[i + 1] = id.data[i + 2] = n; id.data[i + 3] = 255; } bg.putImageData(id, 0, 0); }
+    const bT = new THREE.CanvasTexture(bC); bT.wrapS = bT.wrapT = THREE.RepeatWrapping; bT.repeat.set(6, 4);
+    iceMesh = new THREE.Mesh(new THREE.LatheGeometry(prof(mobile ? 70 : 100), mobile ? 72 : 100), new THREE.MeshPhysicalMaterial({ color: 0xcfe6ff, map: iceT, transparent: true, roughness: 0.07, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, bumpMap: bT, bumpScale: 0.7, envMapIntensity: 2.6, depthWrite: false, side: THREE.DoubleSide, emissive: 0x2c5f98, emissiveIntensity: 0.35 }));
+    iceMesh.scale.setScalar(1.13); iceMesh.renderOrder = 2; egg.add(iceMesh);
+  }
+  function crackIce(hit, stage) {
+    if (!iceMesh) return; const th = hit.uv.x * 2 * Math.PI, l = lAtV(hit.uv.y), list = [];
+    const n = 4 + stage * 2; for (let i = 0; i < n; i++) walk(th, l, (i / n) * Math.PI * 2 + Math.random() * 0.6, 0.16 + stage * 0.1 + Math.random() * 0.08, 0.034, 0.3, 0.16, list);
+    for (const c of list) { const poly = path(c.pts); strokeAll(iceG, poly, 'rgba(225,242,255,.38)', 26 * c.w, 0); strokeAll(iceG, poly, 'rgba(190,225,255,.55)', 11 * c.w, 0); strokeAll(iceG, poly, 'rgba(255,255,255,1)', 4.6 * c.w, 0); }
+    iceT.needsUpdate = true; wob.vz += -hit.side * (1.2 + stage * 0.6); wob.vx += 0.5;
+    const w = egg.localToWorld(hit.point.clone()); spawnBurst(w, 26, 0.9);
+  }
+  function shatterIce(hit) {
+    if (!iceMesh) return; const wp = new THREE.Vector3(), q0 = egg.getWorldQuaternion(new THREE.Quaternion()), P = prof(20);
+    egg.remove(iceMesh); iceMesh.geometry.dispose(); iceMesh = null;
+    const mat = new THREE.MeshPhysicalMaterial({ color: 0xd4eaff, roughness: 0.08, metalness: 0, clearcoat: 1, transparent: true, opacity: 0.62, envMapIntensity: 2.4, emissive: 0x2c5f98, emissiveIntensity: 0.3 });
+    const geo = new THREE.IcosahedronGeometry(1, 0);
+    for (let i = 0; i < (mobile ? 30 : 46); i++) {
+      const a = Math.random() * Math.PI * 2, pp = P[1 + ((Math.random() * (P.length - 2)) | 0)], sz = 0.025 + Math.random() * 0.075;
+      const m = new THREE.Mesh(geo, mat); m.scale.set(sz * (1.0 + Math.random() * 0.9), sz * (0.22 + Math.random() * 0.25), sz * (0.55 + Math.random() * 0.5));
+      wp.set(Math.cos(a) * pp.x * 1.13, pp.y * 1.13 + H / 2, Math.sin(a) * pp.x * 1.13).applyQuaternion(q0); m.position.copy(wp).add(pivot.position); m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); m.castShadow = true; scene.add(m);
+      const out = new THREE.Vector3(wp.x, wp.y - 0.1, wp.z).normalize(), sp = 0.7 + Math.random() * 1.6;
+      iceFrags.push({ m, vel: new THREE.Vector3(out.x * sp, 0.9 + Math.random() * 1.5, out.z * sp), w: new THREE.Vector3((Math.random() - .5) * 12, (Math.random() - .5) * 12, (Math.random() - .5) * 12), r: sz, rest: false }); }
+    spawnBurst(new THREE.Vector3(0, floorY + H * 0.5, 0), 140, 2.2); wob.vz += 2.2; contact.material.opacity = 1;
   }
 
   // ---- hatch: Voronoi shell fragments with real thickness ----
@@ -201,9 +311,10 @@ export async function createEgg3D(container, { mobile = false } = {}) {
     }
     egg.visible = false; contact.material.opacity = 0.5;
     // light burst
-    const fc = document.createElement('canvas'); fc.width = fc.height = 256; const fg = fc.getContext('2d'); const gr = fg.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(.25, 'rgba(255,190,90,.55)'); gr.addColorStop(1, 'rgba(255,140,40,0)'); fg.fillStyle = gr; fg.fillRect(0, 0, 256, 256);
+    const fc = document.createElement('canvas'); fc.width = fc.height = 256; const fg = fc.getContext('2d'); const gr = fg.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(240,250,255,1)'); gr.addColorStop(.25, 'rgba(150,205,255,.55)'); gr.addColorStop(1, 'rgba(90,160,240,0)'); fg.fillStyle = gr; fg.fillRect(0, 0, 256, 256);
     flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(fc), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); flash.position.set(0, 0, 0); flash.scale.setScalar(0.3); scene.add(flash);
     coreLight.position.set(0, 0, 0); coreLight.intensity = 30; crackLight.intensity = 0;
+    spawnBurst(new THREE.Vector3(0, floorY + H * 0.45, 0), 90, 1.6);
   }
 
   // ---- loop ----
@@ -225,13 +336,16 @@ export async function createEgg3D(container, { mobile = false } = {}) {
       if (flash) { const k = hatchT; flash.scale.setScalar(0.3 + k * 6); flash.material.opacity = Math.max(0, 1 - k * 1.1); }
       coreLight.intensity = Math.max(0.6, 30 * Math.exp(-hatchT * 2.2));
     }
+    stepBurst(dt);
+    for (const f of iceFrags) { if (f.rest) continue; f.vel.y -= 5.2 * dt; f.m.position.addScaledVector(f.vel, dt); q.setFromEuler(e3.set(f.w.x * dt, f.w.y * dt, f.w.z * dt)); f.m.quaternion.premultiply(q);
+      const lim = floorY + Math.max(0.006, f.r * 0.5); if (f.m.position.y < lim) { f.m.position.y = lim; f.vel.y *= -0.3; f.vel.x *= 0.7; f.vel.z *= 0.7; f.w.multiplyScalar(0.5); if (Math.abs(f.vel.y) < 0.12 && f.vel.length() < 0.15) f.rest = true; } }
     renderer.render(scene, camera);
   }
   raf = requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); } else if (running) { last = performance.now(); raf = requestAnimationFrame(frame); } });
 
   return {
-    kind: '3d', hitTest, crack, hatch,
+    kind: '3d', hitTest, crack, hatch, crackIce, shatterIce, hasIce: () => !!iceMesh,
     rect() { const p = new THREE.Vector3(); const pr = (x, y, z) => { p.set(x, y, z).project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * Hh]; }; const [cx, top] = pr(0, floorY + H, 0), [, bot] = pr(0, floorY, 0); return { cx, top, bottom: bot, h: bot - top }; },
     nudge() { wob.vz += (Math.random() < .5 ? -1 : 1) * 0.8; },
     stop() { running = false; cancelAnimationFrame(raf); removeEventListener('resize', layout); renderer.dispose(); pm.dispose(); },

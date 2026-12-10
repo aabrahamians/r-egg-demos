@@ -11,6 +11,7 @@
   var log = [];
   var testRun = !!window.__REGG_TEST__;   // set by my end-to-end tests only; lets PostHog accept headless Chrome and tags the traffic
   var automated = !!navigator.webdriver || testRun;
+  var variant = /[?&]exp=1(&|$)/.test(location.search) ? 'winter-exp' : 'winter';   // design variant: the default winter look, or the ?exp=1 blizzard experiment
   var enabled = /^(www\.)?r-egg\.com$/.test(location.hostname) &&
     navigator.doNotTrack !== '1' && window.doNotTrack !== '1' && !navigator.globalPrivacyControl;
 
@@ -48,7 +49,7 @@
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { window.dataLayer.push(arguments); };
   gtag('js', new Date());
-  gtag('set', automated ? { site: 'r-egg', traffic_type: 'automated' } : { site: 'r-egg' });
+  gtag('set', automated ? { site: 'r-egg', variant: variant, traffic_type: 'automated' } : { site: 'r-egg', variant: variant });
   gtag('config', GA_ID, { transport_type: 'beacon' });
 
   (function (t, e) { var o, n, p, r; e.__SV || (window.posthog = e, e._i = [], e.init = function (i, s, a) { function g(t, e) { var o = e.split("."); 2 == o.length && (t = t[o[0]], e = o[1]), t[e] = function () { t.push([e].concat(Array.prototype.slice.call(arguments, 0))); }; } (p = t.createElement("script")).type = "text/javascript", p.crossOrigin = "anonymous", p.async = !0, p.src = s.api_host.replace(".i.posthog.com", "-assets.i.posthog.com") + "/static/array.js", (r = t.getElementsByTagName("script")[0]).parentNode.insertBefore(p, r); var u = e; for (void 0 !== a ? u = e[a] = [] : a = "posthog", u.people = u.people || [], u.toString = function (t) { var e = "posthog"; return "posthog" !== a && (e += "." + a), t || (e += " (stub)"), e; }, u.people.toString = function () { return u.toString(1) + ".people (stub)"; }, o = "init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag isFeatureEnabled reloadFeatureFlags on onFeatureFlags onSessionId identify setPersonProperties reset get_distinct_id get_session_id set_config startSessionRecording stopSessionRecording captureException opt_in_capturing opt_out_capturing".split(" "), n = 0; n < o.length; n++) g(u, o[n]); e._i.push([i, s, a]); }, e.__SV = 1); })(document, window.posthog || []);
@@ -65,7 +66,7 @@
       respect_dnt: true,
       opt_out_useragent_filter: testRun    // real visitors: PostHog's bot filter stays on
     });
-    window.posthog.register({ site: 'r-egg', automated: automated });
+    window.posthog.register({ site: 'r-egg', automated: automated, variant: variant });
   } catch (e) {}
 
   function loadGA() { try { var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID; document.head.appendChild(s); } catch (e) {} }

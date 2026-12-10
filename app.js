@@ -22,39 +22,35 @@ const words = [...$('page').querySelectorAll('.w')];
 const syncMute = () => ['mute', 'mute2'].forEach(id => $(id).textContent = SFX.muted ? 'Sound off' : 'Sound on');
 ['mute', 'mute2'].forEach(id => $(id).addEventListener('click', e => { e.stopPropagation(); SFX.muted = !SFX.muted; syncMute(); track('sound_toggle', { sound_state: SFX.muted ? 'off' : 'on', where: T.phase }); }));
 
-// ---------- motes ----------
-const mc = $('motes'), mx = mc.getContext('2d'); let MW, MH;
-const mres = () => { const d = Math.min(2, devicePixelRatio || 1); MW = innerWidth; MH = innerHeight; mc.width = MW * d; mc.height = MH * d; mx.setTransform(d, 0, 0, d, 0, 0); }; mres(); addEventListener('resize', mres);
-const motes = Array.from({ length: innerWidth < 700 ? 30 : 46 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .9, p: Math.random() * 6.28 }));
-let mLast = performance.now(), moteA = 1;
-(function mf(now) { requestAnimationFrame(mf); const dt = Math.min(1 / 30, (now - mLast) / 1000); mLast = now; mx.clearRect(0, 0, MW, MH); mx.globalCompositeOperation = 'lighter';
-  for (const m of motes) { m.y -= dt * .012 * m.z; m.p += dt * (.6 + m.z); m.x += Math.sin(m.p) * dt * .004; if (m.y < -.02) { m.y = 1.02; m.x = Math.random(); }
-    const a = (.25 + .35 * Math.sin(m.p * 1.7)) * m.z * moteA; if (a <= 0) continue; mx.beginPath(); mx.arc(m.x * MW, m.y * MH, .8 + m.z * 1.3, 0, 7); mx.fillStyle = `rgba(255,200,110,${a})`; mx.fill(); } })(mLast);
+// ---------- snow (and, behind ?exp=1, the blizzard + aurora variant) ----------
+const params = new URLSearchParams(location.search), EXP = params.get('exp') === '1';
+const snow = window.REGG_SNOW ? window.REGG_SNOW.create($('snow'), EXP ? { density: 5.2, wind: 85 } : {}) : { alpha: 1 };
+if (EXP && window.REGG_SNOW && window.REGG_SNOW.aurora) { document.body.classList.add('exp'); window.REGG_SNOW.aurora($('aurora')); }
 
 // ---------- the egg (3D if possible, 2D otherwise) ----------
-let egg = null; const box = $('eggbox'); const params = new URLSearchParams(location.search);
+let egg = null; const box = $('eggbox');
 const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
 function webglOK() { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
 async function initEgg() {
   if (!params.has('2d') && webglOK()) {
-    try { const m = await Promise.race([import('./egg3d.js'), new Promise((_, rej) => setTimeout(() => rej(new Error('three.js load timeout')), 12000))]); egg = await m.createEgg3D(box, { mobile }); }
+    try { const m = await Promise.race([import('./egg3d.js'), new Promise((_, rej) => setTimeout(() => rej(new Error('three.js load timeout')), 12000))]); egg = await m.createEgg3D(box, { mobile, ice: EXP }); }
     catch (err) { console.warn('[r-egg] 3D egg unavailable, using 2D:', err && err.message); box.innerHTML = ''; egg = null; }
   }
   if (!egg) egg = createEgg2D(box);
   T.kind = egg.kind; track('renderer', { renderer: egg.kind === '3d' || egg.kind === 'webgl' ? '3d' : '2d', html_in_canvas: !!(window.CanvasRenderingContext2D && (CanvasRenderingContext2D.prototype.drawElementImage || 'layoutSubtree' in HTMLCanvasElement.prototype)), is_mobile: mobile, forced_2d: params.has('2d') }); $('loading').style.opacity = 0; placeBubble();
 }
-const bubble = $('bubble');
-function placeBubble() { if (!egg) return; const r = egg.rect(); const bh = bubble.offsetHeight || 170; let top = r.top - bh - 6; top = Math.max(innerWidth < 700 ? 58 : 70, top); bubble.style.top = top + 'px'; }
+const bubble = $('bubble'); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeBubble());
+function placeBubble() { if (!egg) return; const r = egg.rect(); const bh = bubble.offsetHeight || 170; let top = r.top - bh - 26; top = Math.max(innerWidth < 700 ? 58 : 70, top); bubble.style.top = top + 'px'; }
 addEventListener('resize', () => setTimeout(placeBubble, 60));
 
 // ---------- trainer ----------
 const N = CONFIG.syllables.length, KEYS = ['ah', 'reg', 'areg'];
 const pipsEl = $('pips'); pipsEl.innerHTML = CONFIG.syllables.map(s => `<span class="pip">${s}</span>`).join('') + `<span class="pip">${CONFIG.say}</span>`; const pips = [...pipsEl.children];
 $('mono').innerHTML = monogram({ size: 64 });
-$('nm').innerHTML = CONFIG.name.split('').map(c => `<span class="gold-text">${c}</span>`).join('');
+$('nm').innerHTML = CONFIG.name.split('').map(c => `<span class="ice-text">${c}</span>`).join('');
 let stage = 0, hatched = false, tapCount = 0;
 function reveal(text, sub, stress) {
-  bubble.innerHTML = `<b class="gold-text">${text}</b><small>${sub}</small>`; placeBubble();
+  bubble.innerHTML = `<b class="ice-text">${text}</b><small>${sub}</small>`; placeBubble();
   bubble.animate([{ opacity: 0, filter: 'blur(18px)', transform: 'translateY(14px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 1500, easing: ease, fill: 'forwards' });
   bubble.querySelector('b').animate([{ letterSpacing: '.5em' }, { letterSpacing: stress ? '-.02em' : '.0em' }], { duration: 1700, easing: ease, fill: 'forwards' });
 }
@@ -64,11 +60,18 @@ function syllable(i) {
   setTimeout(() => say(KEYS[i]), 260); track('syllable_play', { syllable: KEYS[i], via: 'egg' });
   if (i === 0) SFX.gong(92, .8); if (i === 1) SFX.gong(110, 1); if (i === 2) { SFX.gong(82, 1.1); setTimeout(() => SFX.shimmer(), 500); }
 }
+let iceTaps = 0;
 function tap(x, y) {
   if (T.phase !== 'egg' || !egg || hatched) return; SFX.drone(true);
   const hit = egg.hitTest(x, y);
   if (!hit) { egg.nudge(); SFX.tick(.6); return; }
-  $('hint').style.opacity = 0; vib(14 + stage * 10); tapCount++; track('trainer_egg_click', { tap_count: tapCount });
+  $('hint').style.opacity = 0;
+  if (egg.hasIce && egg.hasIce()) { // ?exp=1: the egg is sealed in ice; three taps to break it (does not count as a trainer tap)
+    iceTaps++; track('ice_crack', { stage: iceTaps }); vib(18 + iceTaps * 8);
+    if (iceTaps < 3) { egg.crackIce(hit, iceTaps); SFX.tick(.9 + iceTaps * .1); SFX.crack(.35 + iceTaps * .15); } else { egg.shatterIce(hit); SFX.boom(); setTimeout(() => SFX.shimmer([0, 7, 12, 19]), 200); }
+    return;
+  }
+  vib(14 + stage * 10); tapCount++; track('trainer_egg_click', { tap_count: tapCount });
   if (stage < N + 1) { track('egg_crack', { stage: stage + 1 }); egg.crack(hit, stage + 1); SFX.crack(.6 + stage * .3); syllable(stage); stage++;
     if (stage === N + 1) setTimeout(() => { if (hatched) return; $('hintp').textContent = 'Once more.'; $('hint').style.opacity = 1; $('mic').style.display = 'none'; }, 1800); }
   else hatch(hit);
@@ -112,14 +115,14 @@ function toDrop() {
   const home = $('home'), nm = $('nm'), eqW = [...$('eq').querySelectorAll('.w')], target = eqW[eqW.length - 1];
   SFX.swell(1.6, false); setTimeout(() => SFX.gong(73, .7), 1250);
   box.classList.add('out'); $('cone').style.opacity = 0; $('hdr').style.opacity = 0; $('hdr').style.pointerEvents = 'none';
-  $('bgDrop').style.opacity = 1; $('bgEgg').style.opacity = 0; moteA = .45;
+  $('bgDrop').style.opacity = 1; $('bgEgg').style.opacity = 0; snow.alpha = .85;
   [...home.querySelectorAll('.mono,.rule,.say,.alias')].forEach(el => el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(10px)', transform: 'translateY(-8px)' }], { duration: 700, easing: ease, fill: 'forwards' }));
-  // FLIP the gold name into the poster's "= Areg"
+  // FLIP the name into the poster's "= Areg"
   const a = nm.getBoundingClientRect(), b = target.getBoundingClientRect(); const s = b.height / a.height * 1.0;
   const dx = b.left - a.left - (b.width - a.width * s) * 0 , dy = b.top - a.top;
   nm.animate([{ transform: 'none', filter: 'blur(0)' }, { transform: `translate(${dx}px,${dy}px) scale(${s})`, filter: 'blur(.4px)' }], { duration: 1500, delay: 450, easing: easeIO, fill: 'forwards' });
   setTimeout(() => {
-    // crossfade gold -> oxblood
+    // crossfade frost -> ice blue
     $('eq').style.opacity = 1;
     $('eq').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: ease, fill: 'forwards' });
     nm.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: ease, fill: 'forwards' });

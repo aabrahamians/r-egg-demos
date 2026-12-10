@@ -11,9 +11,10 @@
     audio: { ah: 'audio/ah.wav', reg: 'audio/reg.wav', areg: 'audio/areg.wav' },
   };
 
-  // atmosphere (grain, vignette, candle flicker)
+  // atmosphere: ground mist, frost creeping in at the edges, vignette, fine grain
   function atmosphere() {
-    ['flicker', 'vignette', 'grain'].forEach(c => { const d = document.createElement('div'); d.className = c; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); });
+    const mk = (c, html) => { const d = document.createElement('div'); d.className = c; d.setAttribute('aria-hidden', 'true'); if (html) d.innerHTML = html; document.body.appendChild(d); };
+    mk('mist', '<i></i><i></i>'); mk('frost'); mk('vignette'); mk('grain');
   }
   if (document.body) atmosphere(); else document.addEventListener('DOMContentLoaded', atmosphere);
 
@@ -84,7 +85,7 @@
       if (!ok()) return; const t = ac.currentTime; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(27, t + 1.4);
       env(g, t, 0.01, 0.95, 1.6); o.connect(g); route(g, 0.4); o.start(t); o.stop(t + 2); this.crack(1.6); this.gong(73, 1.2);
     },
-    shimmer(notes = [0, 7, 12, 19]) { // gold glints
+    shimmer(notes = [0, 7, 12, 19]) { // glints
       if (!ok()) return; const t = ac.currentTime;
       notes.forEach((n, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = 880 * Math.pow(2, n / 12); env(g, t + i * 0.16, 0.01, 0.07, 2.2); o.connect(g); route(g, 0.9); o.start(t + i * 0.16); o.stop(t + i * 0.16 + 2.4); });
     },
@@ -167,22 +168,21 @@
     step(dt) { const a = -this.k * (this.x - this.t) - this.c * this.v; this.v += a * dt; this.x += this.v * dt; return this.x; }
   }
 
-  // ---- Engraved gold monogram (the R) ----
+  // ---- Pewter roundel monogram (the R): a silver bezel with fine tick marks ----
   let mid = 0;
   function monogram({ size = 64 } = {}) {
     const id = 'm' + (mid++);
-    let beads = ''; for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; beads += `<circle cx="${50 + Math.cos(a) * 41.5}" cy="${50 + Math.sin(a) * 41.5}" r="1.05" fill="url(#${id}g)"/>`; }
+    let ticks = ''; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r0 = i % 4 === 0 ? 38.2 : 40, r1 = 43.2; ticks += `<line x1="${50 + Math.cos(a) * r0}" y1="${50 + Math.sin(a) * r0}" x2="${50 + Math.cos(a) * r1}" y2="${50 + Math.sin(a) * r1}" stroke="url(#${id}g)" stroke-width="${i % 4 === 0 ? .9 : .5}" opacity=".85"/>`; }
     return `<svg class="monogram" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">
       <defs>
-        <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1C4"/><stop offset=".35" stop-color="#D9B259"/><stop offset=".65" stop-color="#8E6A24"/><stop offset="1" stop-color="#E9CB80"/></linearGradient>
-        <radialGradient id="${id}f" cx="38%" cy="30%" r="85%"><stop offset="0" stop-color="#4A0F16"/><stop offset=".6" stop-color="#1B0508"/><stop offset="1" stop-color="#070203"/></radialGradient>
+        <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#BBD3EA"/><stop offset=".65" stop-color="#6F88A3"/><stop offset="1" stop-color="#DCEBF8"/></linearGradient>
+        <radialGradient id="${id}f" cx="38%" cy="30%" r="85%"><stop offset="0" stop-color="#1D3556"/><stop offset=".6" stop-color="#0B1830"/><stop offset="1" stop-color="#040A16"/></radialGradient>
       </defs>
-      <circle cx="50" cy="50" r="48.5" fill="url(#${id}f)" stroke="url(#${id}g)" stroke-width="2.4"/>
-      <circle cx="50" cy="50" r="45" fill="none" stroke="url(#${id}g)" stroke-width=".6" opacity=".9"/>
-      <circle cx="50" cy="50" r="37" fill="none" stroke="url(#${id}g)" stroke-width=".5" opacity=".6"/>
-      ${beads}
-      <text x="50.9" y="68.4" text-anchor="middle" font-family="'Bodoni Moda',Didot,Georgia,serif" font-weight="900" font-size="56" fill="#000" opacity=".7">R</text>
-      <text x="50" y="67.4" text-anchor="middle" font-family="'Bodoni Moda',Didot,Georgia,serif" font-weight="900" font-size="56" fill="url(#${id}g)">R</text>
+      <circle cx="50" cy="50" r="48.5" fill="url(#${id}f)" stroke="url(#${id}g)" stroke-width="2.2"/>
+      <circle cx="50" cy="50" r="45.2" fill="none" stroke="url(#${id}g)" stroke-width=".5" opacity=".8"/>
+      ${ticks}
+      <text x="50.8" y="67.6" text-anchor="middle" font-family="'Jost','Avenir Next',Futura,'Century Gothic',sans-serif" font-weight="400" font-size="46" fill="#000" opacity=".6">R</text>
+      <text x="50" y="66.8" text-anchor="middle" font-family="'Jost','Avenir Next',Futura,'Century Gothic',sans-serif" font-weight="400" font-size="46" fill="url(#${id}g)">R</text>
     </svg>`;
   }
 
