@@ -13,7 +13,7 @@
     const ctx = canvas.getContext('2d'), mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     const mobile = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || innerWidth < 700;
     const api = { alpha: 1, wind: opts.wind != null ? opts.wind : 7, density: opts.density || 1, reduced: mq.matches };
-    const BASE = Math.round((mobile ? 52 : 96) * api.density);
+    const BASE = Math.min(Math.round((mobile ? 52 : 96) * api.density), mobile ? 300 : 620);   // hard cap so a heavy blizzard never floods a slow phone
     let W = 1, H = 1, flakes = [], active = BASE, t = 0, last = performance.now(), px = 0, py = 0, tx = 0, ty = 0, raf = 0, slow = 0, fast = 0, running = true, gust = 0;
     const rnd = (a, b) => a + Math.random() * (b - a);
     function mk(layer, anywhere) {

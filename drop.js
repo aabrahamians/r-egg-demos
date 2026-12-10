@@ -115,8 +115,8 @@ export function createDrop({ canvas, words, page, onEgg }) {
     const lx = Math.cos(-s.rot - 2.3), ly = Math.sin(-s.rot - 2.3); // light direction (upper-left) in splat space
     const alb = smoothPath(s.white, R, k);
     // thin albumen: nearly clear, a whisper of milk, a contact shadow on the far side
-    ctx.save(); ctx.translate(-lx * 3, -ly * 3); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill(alb); ctx.restore();
-    let g = ctx.createRadialGradient(0, 0, R * .2 * k, 0, 0, R * 1.15 * k); g.addColorStop(0, 'rgba(232,244,255,.10)'); g.addColorStop(1, 'rgba(226,240,255,.035)'); ctx.fillStyle = g; ctx.fill(alb);
+    ctx.save(); ctx.translate(-lx * 3, -ly * 3); ctx.fillStyle = 'rgba(190,215,245,.10)'; ctx.fill(alb); ctx.restore();
+    let g = ctx.createRadialGradient(0, 0, R * .2 * k, 0, 0, R * 1.15 * k); g.addColorStop(0, 'rgba(238,247,255,.36)'); g.addColorStop(1, 'rgba(206,226,248,.2)'); ctx.fillStyle = g; ctx.fill(alb);
     // meniscus: bright on the lit side, dark on the shadow side
     const lg = ctx.createLinearGradient(lx * R, ly * R, -lx * R, -ly * R); lg.addColorStop(0, 'rgba(240,248,255,.85)'); lg.addColorStop(.45, 'rgba(228,240,255,.18)'); lg.addColorStop(1, 'rgba(228,240,255,.05)');
     ctx.lineWidth = 1.4; ctx.strokeStyle = lg; ctx.stroke(alb);
@@ -135,10 +135,10 @@ export function createDrop({ canvas, words, page, onEgg }) {
     const yr = R * .3 * Math.min(1, k * 1.6) * yk, [ox, oy] = s.yo; if (yr > 1) {
       ctx.save(); ctx.translate(ox, oy);
       g = ctx.createRadialGradient(0, 0, yr * .8, 0, 0, yr * 2.1); g.addColorStop(0, 'rgba(150,200,255,.16)'); g.addColorStop(1, 'rgba(150,200,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, yr * 2.1, 0, 7); ctx.fill(); // cold bounce off the snow
-      g = ctx.createRadialGradient(-lx * yr * .3, -ly * yr * .3, yr * .6, -lx * yr * .25, -ly * yr * .25, yr * 1.45); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-lx * yr * .25, -ly * yr * .25, yr * 1.45, 0, 7); ctx.fill(); // contact shadow
+      g = ctx.createRadialGradient(-lx * yr * .3, -ly * yr * .3, yr * .6, -lx * yr * .25, -ly * yr * .25, yr * 1.45); g.addColorStop(0, 'rgba(10,25,50,.32)'); g.addColorStop(1, 'rgba(10,25,50,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-lx * yr * .25, -ly * yr * .25, yr * 1.45, 0, 7); ctx.fill(); // contact shadow
       const yp = smoothPath(s.yolk, yr, 1, .96);
-      g = ctx.createRadialGradient(lx * yr * .4, ly * yr * .4, yr * .05, 0, 0, yr * 1.05); g.addColorStop(0, '#FFF4D0'); g.addColorStop(.3, '#F1CB68'); g.addColorStop(.75, '#CF9A34'); g.addColorStop(1, '#80571E'); ctx.fillStyle = g; ctx.fill(yp);
-      ctx.save(); ctx.clip(yp); g = ctx.createRadialGradient(-lx * yr * .8, -ly * yr * .8, 0, -lx * yr * .8, -ly * yr * .8, yr); g.addColorStop(0, 'rgba(120,60,10,.3)'); g.addColorStop(1, 'rgba(120,60,10,0)'); ctx.fillStyle = g; ctx.fillRect(-yr, -yr, yr * 2, yr * 2); ctx.restore();
+      g = ctx.createRadialGradient(lx * yr * .4, ly * yr * .4, yr * .05, 0, 0, yr * 1.05); g.addColorStop(0, '#FFFDF3'); g.addColorStop(.32, '#FDF2CF'); g.addColorStop(.72, '#F6E6B4'); g.addColorStop(1, '#E3CE99'); ctx.fillStyle = g; ctx.fill(yp);
+      ctx.save(); ctx.clip(yp); g = ctx.createRadialGradient(-lx * yr * .8, -ly * yr * .8, 0, -lx * yr * .8, -ly * yr * .8, yr); g.addColorStop(0, 'rgba(160,140,95,.14)'); g.addColorStop(1, 'rgba(150,110,40,0)'); ctx.fillStyle = g; ctx.fillRect(-yr, -yr, yr * 2, yr * 2); ctx.restore();
       ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,238,200,.3)'; ctx.stroke(yp);
       const ha = Math.atan2(ly, lx) + Math.PI / 2;
       ctx.beginPath(); ctx.ellipse(lx * yr * .42, ly * yr * .42, yr * .34, yr * .15, ha, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fill();
@@ -149,7 +149,7 @@ export function createDrop({ canvas, words, page, onEgg }) {
     s.shards.forEach(h => { const a = h.a, d = R * h.d * k, L = R * h.l * Math.min(1, k * 1.4), Wd = R * h.w; ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * d * .88); ctx.rotate(a + h.rot);
       ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(-L * .25, Wd); ctx.lineTo(-L * .45, -Wd * .4); ctx.closePath(); const sg = ctx.createLinearGradient(-L * .4, -Wd, L, Wd); sg.addColorStop(0, 'rgba(150,200,250,.45)'); sg.addColorStop(.6, 'rgba(226,242,255,.85)'); sg.addColorStop(1, 'rgba(255,255,255,.95)'); ctx.fillStyle = sg; ctx.fill(); ctx.lineWidth = .7; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.stroke(); ctx.restore(); });
     // powder snow: a puff that rises and settles into a faint dusting
-    const pf = Math.max(0, 1 - age / 2.2), dust = .1;
+    const pf = Math.max(0, 1 - age / 2.2), dust = .32;
     s.puff.forEach(p => { const dd = R * p.d * Math.min(1, k * 1.25), x = Math.cos(p.a) * dd, y = Math.sin(p.a) * dd * .88 - p.rise * Math.min(1, age * 1.6) * pf, r = R * p.r * (1 + age * .4 * pf);
       ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = `rgba(240,248,255,${p.o * (pf * .8 + dust)})`; ctx.fill(); });
     ctx.restore();
@@ -159,12 +159,12 @@ export function createDrop({ canvas, words, page, onEgg }) {
     const fade = s.fade ? Math.max(0, 1 - (now - s.fade) / 900) : 1; if (fade <= 0) return;
     ctx.save(); ctx.globalAlpha = fade;
     // shadow
-    ctx.save(); ctx.translate(s.x + s.z * .35, s.y + s.z * .45); ctx.rotate(s.rot); ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = `rgba(0,0,0,${.5 - Math.min(.4, s.z / 200)})`; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(s.x + s.z * .35, s.y + s.z * .45); ctx.rotate(s.rot); ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = `rgba(0,8,22,${.28 - Math.min(.2, s.z / 400)})`; ctx.fill(); ctx.restore();
     ctx.translate(s.x, s.y - s.z * .15); ctx.rotate(s.rot); const c = Math.cos(s.flip); ctx.scale(1, Math.max(.15, Math.abs(c)));
     const poly = () => { ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
-    ctx.save(); ctx.translate(0, 1.6); poly(); ctx.fillStyle = '#9fb4cd'; ctx.fill(); ctx.restore(); // shell thickness / membrane edge
+    ctx.save(); ctx.translate(0, 1.6); poly(); ctx.fillStyle = '#c3d4e8'; ctx.fill(); ctx.restore(); // shell thickness / membrane edge
     poly(); if (c > 0) { const g = ctx.createLinearGradient(-6, -6, 6, 6); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, '#dbe8f6'); g.addColorStop(1, '#9db4d0'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(210,230,250,.7)'; }
-    else { const g = ctx.createLinearGradient(-6, -6, 6, 6); g.addColorStop(0, '#e9f1fa'); g.addColorStop(1, '#8aa2c0'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(60,90,130,.6)'; }
+    else { const g = ctx.createLinearGradient(-6, -6, 6, 6); g.addColorStop(0, '#fbfdff'); g.addColorStop(1, '#cfdff0'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(150,180,215,.6)'; }
     ctx.lineWidth = .8; ctx.stroke(); ctx.restore();
   }
   let dt_ = .016, last = performance.now(), running = false;

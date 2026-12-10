@@ -43,20 +43,63 @@ export async function createEgg3D(container, { mobile = false, ice = false } = {
   // floor: shadow catcher + soft contact shadow
   const floorY = -H / 2;
   const padC = document.createElement('canvas'); padC.width = padC.height = 512; const padA = document.createElement('canvas'); padA.width = padA.height = 512;
-  { const g = padC.getContext('2d'); g.fillStyle = '#b9cde6'; g.fillRect(0, 0, 512, 512);
+  { const g = padC.getContext('2d'); g.fillStyle = '#4f6685'; g.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 2600; i++) { const b = Math.random(); g.fillStyle = b < .55 ? `rgba(255,255,255,${Math.random() * .22})` : `rgba(70,100,150,${Math.random() * .14})`; g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, .6 + Math.random() * 3.2, 0, 7); g.fill(); }
     for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${.35 + Math.random() * .5})`; g.fillRect(Math.random() * 512, Math.random() * 512, 1.4, 1.4); }
     const a = padA.getContext('2d'); const id = a.createImageData(512, 512), d = id.data;
     for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const r = Math.hypot(x - 256, y - 256) / 256, k = Math.max(0, 1 - r), v = Math.pow(k, 1.9) * 255 + (Math.random() - .5) * 7, o = (y * 512 + x) * 4; d[o] = d[o + 1] = d[o + 2] = Math.max(0, Math.min(255, v)); d[o + 3] = 255; }
     a.putImageData(id, 0, 0); }
   const padT = new THREE.CanvasTexture(padC); padT.colorSpace = THREE.SRGBColorSpace; padT.anisotropy = 4;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.MeshStandardMaterial({ map: padT, alphaMap: new THREE.CanvasTexture(padA), transparent: true, roughness: 0.9, metalness: 0, emissive: 0x0a1830, emissiveIntensity: 0.4, depthWrite: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = floorY - 0.001; floor.receiveShadow = true; scene.add(floor);
-  // soft drifts of snow banked around the foot of the egg
-  const snowMat = new THREE.MeshStandardMaterial({ color: 0xaec3dc, roughness: 0.95, metalness: 0, emissive: 0x0b1a33, emissiveIntensity: 0.5 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.0), new THREE.MeshStandardMaterial({ map: padT, alphaMap: new THREE.CanvasTexture(padA), transparent: true, roughness: 0.9, metalness: 0, emissive: 0x0a1830, emissiveIntensity: 0.15, depthWrite: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = floorY - 0.001; floor.receiveShadow = true; scene.add(floor);
+  // wind-sculpted powder snow around the egg: one heightfield of long, low drifts (not blobs), with a granular surface and sparkle
+  const snowT = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#c3d2e4'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9000; i++) { const b = Math.random(); g.fillStyle = b < .5 ? `rgba(255,255,255,${Math.random() * .35})` : `rgba(120,150,190,${Math.random() * .16})`; g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, .4 + Math.random() * 1.6, 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 4; return t; })();
+  const snowMat = new THREE.MeshStandardMaterial({ map: snowT, color: 0xffffff, roughness: 1, metalness: 0, transparent: true, depthWrite: false, emissive: 0x0b1a33, emissiveIntensity: 0.25 });
   const driftG = new THREE.Group(); driftG.position.y = floorY; scene.add(driftG);
-  const drift = (x, z, sx, sy, sz, seed) => { const geo = new THREE.SphereGeometry(1, 40, 20), P = geo.attributes.position; for (let k = 0; k < P.count; k++) { const px = P.getX(k), py = P.getY(k), pz = P.getZ(k); const n = 1 + .13 * Math.sin(px * 3.1 + seed) * Math.cos(pz * 2.7 + seed * 1.7) + .07 * Math.sin(px * 7.3 + pz * 5.1 + seed); P.setXYZ(k, px * n, Math.max(py, -.05) * n, pz * n); } geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, snowMat); m.scale.set(sx, sy, sz); m.position.set(x, 0, z); m.rotation.y = seed; m.receiveShadow = true; driftG.add(m); };
-  [[-0.4, 0.3, .26, .075, .17, 1], [0.38, 0.33, .22, .06, .15, 2.4], [-0.6, -0.08, .22, .07, .2, 3.1], [0.6, 0.0, .2, .055, .17, 4.2], [-0.26, -0.5, .3, .1, .2, 5.5], [0.36, -0.46, .26, .08, .19, 6.3], [0.0, 0.52, .16, .04, .1, 7.7]].forEach(a => drift(...a));
+  {
+    const SEG = mobile ? 72 : 110, SIZE = 3.6, geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); geo.rotateX(-Math.PI / 2);
+    const P = geo.attributes.position, N = P.count, col = new Float32Array(N * 4);
+    // drift crests: long low ridges, gently curving, wind-aligned (mostly left-to-right), banked up against the egg
+    const ridges = [
+      { cx: -.46, cz: .36, ang: .5, len: .42, wid: .1, h: .062 },
+      { cx: .5, cz: .34, ang: -.4, len: .4, wid: .095, h: .055 },
+      { cx: -.72, cz: -.16, ang: -.7, len: .38, wid: .1, h: .058 },
+      { cx: .74, cz: -.14, ang: .7, len: .36, wid: .09, h: .05 },
+      { cx: -.34, cz: -.6, ang: .15, len: .5, wid: .12, h: .07 },
+      { cx: .4, cz: -.62, ang: -.2, len: .46, wid: .11, h: .06 },
+      { cx: .02, cz: .58, ang: .1, len: .34, wid: .08, h: .04 },
+      { cx: -1.0, cz: .18, ang: 1.3, len: .34, wid: .09, h: .045 },
+      { cx: 1.05, cz: .12, ang: -1.2, len: .34, wid: .09, h: .042 },
+    ];
+    const nz = (x, z) => Math.sin(x * 5.3 + 1.1) * Math.sin(z * 4.1 - .7) * .5 + Math.sin(x * 11.7 - z * 9.3 + 2.2) * .3 + Math.sin(x * 23.1 + z * 19.7) * .2;
+    for (let k = 0; k < N; k++) {
+      const x = P.getX(k), z = P.getZ(k); let h = 0;
+      for (const r of ridges) {
+        const c = Math.cos(r.ang), s_ = Math.sin(r.ang), u = (x - r.cx) * c + (z - r.cz) * s_, v = -(x - r.cx) * s_ + (z - r.cz) * c;
+        const along = Math.max(0, 1 - Math.pow(Math.abs(u) / r.len, 2.2));                     // taper at the ends of the ridge
+        const bend = v + .09 * Math.sin(u * 3.2 + r.cx * 5);                                     // gentle curve
+        const side = bend >= 0 ? 1 : 1.9;                                                       // windward side steeper, lee side drawn out
+        h += r.h * along * Math.exp(-Math.pow(bend * side / r.wid, 2));
+      }
+      const d = Math.hypot(x, z);
+      const collar = .014 * Math.exp(-Math.pow((d - .5) / .2, 2));                              // a low bank of snow gathered at the foot of the egg
+      h += collar + .009 * nz(x, z) * Math.exp(-d * d * .8);
+      h = Math.max(0, h) * Math.max(0, Math.min(1, (1.7 - d) / .5));                             // fade out toward the edges of the patch
+      if (d < .26) h *= Math.max(0, (d - .2) / .06);                                              // stays clear of the egg itself
+      P.setY(k, h);
+      // alpha fades at the rim; colour: brighter on crests, cooler blue in hollows
+      const edge = Math.max(0, Math.min(1, (SIZE / 2 - Math.max(Math.abs(x), Math.abs(z))) / .55));
+      const crest = Math.min(1, h / .07);
+      col[k * 4] = .86 + .12 * crest; col[k * 4 + 1] = .9 + .09 * crest; col[k * 4 + 2] = .97; col[k * 4 + 3] = edge * edge * (3 - 2 * edge) * Math.min(1, Math.max(0, (h - .004) / .022));
+      // a soft, slightly darker pool of shadow on the lee side of each drift is painted by the lighting; tint hollows a touch cooler
+      const hollow = Math.max(0, 1 - h / .03); col[k * 4] -= .1 * hollow; col[k * 4 + 1] -= .07 * hollow; col[k * 4 + 2] -= .02 * hollow;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.computeVertexNormals();
+    snowMat.vertexColors = true;
+    snowMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n\tdiffuseColor *= vColor;\n#endif'); };
+    const m = new THREE.Mesh(geo, snowMat); m.receiveShadow = true; driftG.add(m);
+  }
   const cs = document.createElement('canvas'); cs.width = cs.height = 128; { const g = cs.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(.45, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cs), transparent: true, depthWrite: false })); contact.rotation.x = -Math.PI / 2; contact.position.y = floorY + 0.002; scene.add(contact);
 

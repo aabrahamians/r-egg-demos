@@ -11,7 +11,7 @@
   var log = [];
   var testRun = !!window.__REGG_TEST__;   // set by my end-to-end tests only; lets PostHog accept headless Chrome and tags the traffic
   var automated = !!navigator.webdriver || testRun;
-  var variant = /[?&]exp=1(&|$)/.test(location.search) ? 'winter-exp' : 'winter';   // design variant: the default winter look, or the ?exp=1 blizzard experiment
+  var variant = (/[?&]calm=1(&|$)/.test(location.search) && !/[?&]exp=1(&|$)/.test(location.search)) ? 'winter-calm' : 'winter-ice';   // design variant: winter-ice is the default (aurora, blizzard, ice-sealed egg); ?calm=1 is the calmer winter look; ?exp=1 is an alias of the default
   var enabled = /^(www\.)?r-egg\.com$/.test(location.hostname) &&
     navigator.doNotTrack !== '1' && window.doNotTrack !== '1' && !navigator.globalPrivacyControl;
 

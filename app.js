@@ -23,9 +23,11 @@ const syncMute = () => ['mute', 'mute2'].forEach(id => $(id).textContent = SFX.m
 ['mute', 'mute2'].forEach(id => $(id).addEventListener('click', e => { e.stopPropagation(); SFX.muted = !SFX.muted; syncMute(); track('sound_toggle', { sound_state: SFX.muted ? 'off' : 'on', where: T.phase }); }));
 
 // ---------- snow (and, behind ?exp=1, the blizzard + aurora variant) ----------
-const params = new URLSearchParams(location.search), EXP = params.get('exp') === '1';
-const snow = window.REGG_SNOW ? window.REGG_SNOW.create($('snow'), EXP ? { density: 5.2, wind: 85 } : {}) : { alpha: 1 };
-if (EXP && window.REGG_SNOW && window.REGG_SNOW.aurora) { document.body.classList.add('exp'); window.REGG_SNOW.aurora($('aurora')); }
+const params = new URLSearchParams(location.search);
+// Winter-ice (aurora, blizzard, ice-sealed egg) is the default. ?calm=1 shows the calmer winter look; ?exp=1 is kept as an alias of the default.
+const ICE = !(params.get('calm') === '1' && params.get('exp') !== '1');
+const snow = window.REGG_SNOW ? window.REGG_SNOW.create($('snow'), ICE ? { density: 5.2, wind: 85 } : {}) : { alpha: 1 };
+if (ICE && window.REGG_SNOW && window.REGG_SNOW.aurora) { document.body.classList.add('ice'); window.REGG_SNOW.aurora($('aurora')); }
 
 // ---------- the egg (3D if possible, 2D otherwise) ----------
 let egg = null; const box = $('eggbox');
@@ -33,10 +35,10 @@ const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
 function webglOK() { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
 async function initEgg() {
   if (!params.has('2d') && webglOK()) {
-    try { const m = await Promise.race([import('./egg3d.js'), new Promise((_, rej) => setTimeout(() => rej(new Error('three.js load timeout')), 12000))]); egg = await m.createEgg3D(box, { mobile, ice: EXP }); }
+    try { const m = await Promise.race([import('./egg3d.js'), new Promise((_, rej) => setTimeout(() => rej(new Error('three.js load timeout')), 12000))]); egg = await m.createEgg3D(box, { mobile, ice: ICE }); }
     catch (err) { console.warn('[r-egg] 3D egg unavailable, using 2D:', err && err.message); box.innerHTML = ''; egg = null; }
   }
-  if (!egg) egg = createEgg2D(box);
+  if (!egg) egg = createEgg2D(box, { ice: ICE });
   T.kind = egg.kind; track('renderer', { renderer: egg.kind === '3d' || egg.kind === 'webgl' ? '3d' : '2d', html_in_canvas: !!(window.CanvasRenderingContext2D && (CanvasRenderingContext2D.prototype.drawElementImage || 'layoutSubtree' in HTMLCanvasElement.prototype)), is_mobile: mobile, forced_2d: params.has('2d') }); $('loading').style.opacity = 0; placeBubble();
 }
 const bubble = $('bubble'); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeBubble());
