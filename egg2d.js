@@ -26,7 +26,7 @@ export function createEgg2D(container) {
       const cov = (x, y) => { const v = (y / EH) + .5, u = (x / EW) + .5; return Math.max(0, Math.min(1, (v - (.88 - .5 * Math.exp(-Math.pow((u - .3) / .2, 2)))) / .14)) * (.12 + .88 * Math.exp(-Math.pow((u - .3) / .22, 2))); };
       g.lineCap = 'round';
       for (let i = 0, t = 0; i < 64 && t < 4000; t++) { const x = (Math.random() - .5) * EW, y = (Math.random() - .5) * EH; if (Math.random() > cov(x, y) * 1.25) continue; i++; const L = EH * (.01 + Math.random() * .026), a = -Math.PI / 2 + (Math.random() - .5) * 1.7;
-        g.strokeStyle = 'rgba(210,230,252,.3)'; fern(x, y, a, L, 2, 2.2 * DPR); g.strokeStyle = 'rgba(250,253,255,.92)'; fern(x, y, a, L, 2, .8 * DPR); }
+        g.strokeStyle = 'rgba(210,230,252,.3)'; fern(x, y, a, L, 2, 1.8); g.strokeStyle = 'rgba(250,253,255,.92)'; fern(x, y, a, L, 2, .75); }
       for (let i = 0; i < EW * EH / 220; i++) { const x = (Math.random() - .5) * EW, y = (Math.random() - .5) * EH, c = cov(x, y); if (Math.random() > c * c) continue; g.fillStyle = `rgba(244,250,255,${.25 + Math.random() * .55})`; g.fillRect(x, y, 1 + Math.random() * 1.3, 1 + Math.random() * 1.3); } }
     const mr = EW * .15, mg = g.createLinearGradient(-mr, -mr, mr, mr); mg.addColorStop(0, '#2c4468'); mg.addColorStop(.5, '#16294a'); mg.addColorStop(1, '#27406a');
     g.lineWidth = 1.6; g.strokeStyle = mg; g.beginPath(); g.arc(0, -EH * .02, mr, 0, 7); g.stroke();
