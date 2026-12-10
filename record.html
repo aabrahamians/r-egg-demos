@@ -62,8 +62,10 @@
   <p class="how">Files come out as <code>ah.wav</code>, <code>reg.wav</code>, <code>areg.wav</code> (mono, 16-bit). Put them in the site’s <code>/audio</code> folder and the pages use your voice automatically.</p>
 </div>
 
+<script src="analytics.js"></script>
 <script src="common.js"></script>
 <script>
+const track=(n,p)=>{ try{ window.REGG_A&&window.REGG_A.track(n,p); }catch(e){} };
 (() => {
 const TAKES = [
   { key:'ah',   file:'ah.wav',   glyph:'ah',   stress:false, n:'Take one', note:'Soft and open. Like a small sigh.' },
@@ -122,7 +124,7 @@ function startRec(t){
   // live meter
   const ctx=audioCtx(); const src=ctx.createMediaStreamSource(stream); const an=ctx.createAnalyser(); an.fftSize=1024; src.connect(an); const buf=new Float32Array(an.fftSize); const bar=t.el.querySelector('.meter i');
   const tick=()=>{ an.getFloatTimeDomainData(buf); let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]*buf[i]; const lvl=Math.min(1,Math.sqrt(s/buf.length)*5); bar.style.width=(lvl*100)+'%'; active.raf=requestAnimationFrame(tick); };
-  active={t,rec,src,phase:'rec',raf:0,timer:setTimeout(()=>stopRec(),MAX_MS)}; t.el.classList.add('rec'); rec.start(100); tick();
+  active={t,rec,src,phase:'rec',raf:0,timer:setTimeout(()=>stopRec(),MAX_MS)}; t.el.classList.add('rec'); rec.start(100); tick(); track('record_start',{take:t.key});
   setStatus(t,'Recording… tap stop when you’re done.');
 }
 function stopRec(){ if(!active||active.phase!=='rec') return; clearTimeout(active.timer); setStatus(active.t,'Processing…'); try{ active.rec.stop(); }catch(e){} }
@@ -154,7 +156,7 @@ async function finish(t,blob){
     const wav=wavBlob(seg,buf.sampleRate); if(state[t.key]) URL.revokeObjectURL(state[t.key].url);
     // waveform peaks
     const N=200, peaks=new Float32Array(N), per=Math.max(1,Math.floor(seg.length/N)); for(let i=0;i<N;i++){ let m=0; for(let j=i*per;j<Math.min(seg.length,(i+1)*per);j++) m=Math.max(m,Math.abs(seg[j])); peaks[i]=m; }
-    state[t.key]={blob:wav,url:URL.createObjectURL(wav),peaks,dur:seg.length/buf.sampleRate};
+    state[t.key]={blob:wav,url:URL.createObjectURL(wav),peaks,dur:seg.length/buf.sampleRate}; track('record_finish',{take:t.key,duration_s:seg.length/buf.sampleRate});
     t.el.classList.add('done'); drawWave(t); t.el.querySelector('.meta').textContent=state[t.key].dur.toFixed(2)+' s · trimmed & levelled'; setStatus(t,''); updateAll(); play(t);
     saveLocal(t.key,wav);
   }catch(e){ console.warn(e); setStatus(t,'That recording couldn’t be read. Please try once more.',true); }
@@ -164,7 +166,7 @@ function drawWave(t){ const cv=t.el.querySelector('canvas.wave'); const dpr=Math
   for(let i=0;i<p.length;i++){ const bh=Math.max(2,p[i]*h*.94); g.fillRect(i*bw+.5,(h-bh)/2,Math.max(1,bw-1.5),bh); } }
 let player=null; function stopPlayback(){ if(player){ player.pause(); player=null; } }
 function play(t){ const s=state[t.key]; if(!s) return; stopPlayback(); player=new Audio(s.url); player.play().catch(()=>{}); }
-function download(t){ const s=state[t.key]; if(!s) return; const a=document.createElement('a'); a.href=s.url; a.download=t.file; document.body.appendChild(a); a.click(); a.remove(); }
+function download(t){ const s=state[t.key]; if(!s) return; track('download',{take:t.key}); const a=document.createElement('a'); a.href=s.url; a.download=t.file; document.body.appendChild(a); a.click(); a.remove(); }
 
 // ---- download all: a stored .zip (works on iPhone, no multi-download blocking) ----
 const crcT=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
@@ -182,7 +184,7 @@ async function zipAll(){
   return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:'application/zip'});
 }
 const zipBtn=document.getElementById('zip');
-zipBtn.onclick=async()=>{ const blob=await zipAll(); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='r-egg-voice.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); };
+zipBtn.onclick=async()=>{ track('download',{take:'all'}); const blob=await zipAll(); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='r-egg-voice.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); };
 function updateAll(){ const n=TAKES.filter(t=>state[t.key]).length; zipBtn.disabled=n<TAKES.length; document.getElementById('allstatus').textContent=n<TAKES.length?`${n} of 3 recorded.`:'All three ready. The zip holds ah.wav, reg.wav and areg.wav.'; }
 
 // ---- keep takes across reloads (this device only) ----

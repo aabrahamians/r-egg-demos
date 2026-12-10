@@ -27,7 +27,7 @@ function eggFrame(phi, S) {
   const o = document.createElement('canvas'); o.width = o.height = Math.round(S / 1.5); const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, 0, 0, o.width, o.height); return o;
 }
 
-export function createDrop({ canvas, words, page }) {
+export function createDrop({ canvas, words, page, onEgg }) {
   const ctx = canvas.getContext('2d'); let W, H, DPR, EL;
   const BIN = 3; let pile = new Float32Array(1);
   function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = W * DPR; canvas.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); pile = new Float32Array(Math.ceil(W / BIN) + 1); EL = Math.max(36, Math.min(62, W * .055)); }
@@ -65,7 +65,7 @@ export function createDrop({ canvas, words, page }) {
     if (eggs.length > 30) return;
     const rate = .9 + Math.random() * .2;
     eggs.push({ tx, ty, t: 0, T: .62 + Math.random() * .1, spin: Math.random() * 6.28, vs: (Math.random() - .5) * 7, phi: Math.random() * 6.28, vp: (Math.random() < .5 ? -1 : 1) * (5 + Math.random() * 6), rate, storm, impact: -1 });
-    voice('ah', { rate, pan: pan(tx), gain: .95 }); if (!storm || Math.random() < .35) SFX.fall();
+    if (onEgg) { try { onEgg(storm); } catch (e) {} } voice('ah', { rate, pan: pan(tx), gain: .95 }); if (!storm || Math.random() < .35) SFX.fall();
   }
   function blob(n, rough) { const a = []; for (let i = 0; i < n; i++) a.push(1 + (Math.random() - .5) * rough + (i % 4 === 0 ? Math.random() * .3 : 0)); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) a[i] = (a[i] + a[(i + 1) % n] + a[(i + n - 1) % n]) / 3; return a; }
   function splat(e) {

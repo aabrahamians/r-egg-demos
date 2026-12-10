@@ -5,6 +5,7 @@ const { CONFIG, SFX, say, sequence, monogram } = window.REGG;
 const $ = id => document.getElementById(id);
 const ease = 'cubic-bezier(.2,.7,.2,1)', easeIO = 'cubic-bezier(.65,0,.25,1)';
 const T = window.__regg = { phase: 'egg', kind: null };
+const track = (n, p) => { try { window.REGG_A && window.REGG_A.track(n, p); } catch (e) {} };
 const vib = p => { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); };
 
 // ---------- poster words (split for shattering) ----------
@@ -19,7 +20,7 @@ const words = [...$('page').querySelectorAll('.w')];
 
 // ---------- sound toggles ----------
 const syncMute = () => ['mute', 'mute2'].forEach(id => $(id).textContent = SFX.muted ? 'Sound off' : 'Sound on');
-['mute', 'mute2'].forEach(id => $(id).addEventListener('click', e => { e.stopPropagation(); SFX.muted = !SFX.muted; syncMute(); }));
+['mute', 'mute2'].forEach(id => $(id).addEventListener('click', e => { e.stopPropagation(); SFX.muted = !SFX.muted; syncMute(); track('sound_toggle', { sound_state: SFX.muted ? 'off' : 'on', where: T.phase }); }));
 
 // ---------- motes ----------
 const mc = $('motes'), mx = mc.getContext('2d'); let MW, MH;
@@ -40,7 +41,7 @@ async function initEgg() {
     catch (err) { console.warn('[r-egg] 3D egg unavailable, using 2D:', err && err.message); box.innerHTML = ''; egg = null; }
   }
   if (!egg) egg = createEgg2D(box);
-  T.kind = egg.kind; $('loading').style.opacity = 0; placeBubble();
+  T.kind = egg.kind; track('renderer', { renderer: egg.kind === '3d' || egg.kind === 'webgl' ? '3d' : '2d', html_in_canvas: !!(window.CanvasRenderingContext2D && (CanvasRenderingContext2D.prototype.drawElementImage || 'layoutSubtree' in HTMLCanvasElement.prototype)), is_mobile: mobile, forced_2d: params.has('2d') }); $('loading').style.opacity = 0; placeBubble();
 }
 const bubble = $('bubble');
 function placeBubble() { if (!egg) return; const r = egg.rect(); const bh = bubble.offsetHeight || 170; let top = r.top - bh - 6; top = Math.max(innerWidth < 700 ? 58 : 70, top); bubble.style.top = top + 'px'; }
@@ -51,7 +52,7 @@ const N = CONFIG.syllables.length, KEYS = ['ah', 'reg', 'areg'];
 const pipsEl = $('pips'); pipsEl.innerHTML = CONFIG.syllables.map(s => `<span class="pip">${s}</span>`).join('') + `<span class="pip">${CONFIG.say}</span>`; const pips = [...pipsEl.children];
 $('mono').innerHTML = monogram({ size: 64 });
 $('nm').innerHTML = CONFIG.name.split('').map(c => `<span class="gold-text">${c}</span>`).join('');
-let stage = 0, hatched = false;
+let stage = 0, hatched = false, tapCount = 0;
 function reveal(text, sub, stress) {
   bubble.innerHTML = `<b class="gold-text">${text}</b><small>${sub}</small>`; placeBubble();
   bubble.animate([{ opacity: 0, filter: 'blur(18px)', transform: 'translateY(14px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 1500, easing: ease, fill: 'forwards' });
@@ -60,20 +61,20 @@ function reveal(text, sub, stress) {
 function syllable(i) {
   pips.forEach((p, k) => p.classList.toggle('lit', k <= i));
   reveal(i < N ? CONFIG.syllables[i] : CONFIG.say, i === 0 ? 'the first breath' : i === 1 ? 'the weight lands here' : 'the name', i === 1);
-  setTimeout(() => say(KEYS[i]), 260);
+  setTimeout(() => say(KEYS[i]), 260); track('syllable_play', { syllable: KEYS[i], via: 'egg' });
   if (i === 0) SFX.gong(92, .8); if (i === 1) SFX.gong(110, 1); if (i === 2) { SFX.gong(82, 1.1); setTimeout(() => SFX.shimmer(), 500); }
 }
 function tap(x, y) {
   if (T.phase !== 'egg' || !egg || hatched) return; SFX.drone(true);
   const hit = egg.hitTest(x, y);
   if (!hit) { egg.nudge(); SFX.tick(.6); return; }
-  $('hint').style.opacity = 0; vib(14 + stage * 10);
-  if (stage < N + 1) { egg.crack(hit, stage + 1); SFX.crack(.6 + stage * .3); syllable(stage); stage++;
+  $('hint').style.opacity = 0; vib(14 + stage * 10); tapCount++; track('trainer_egg_click', { tap_count: tapCount });
+  if (stage < N + 1) { track('egg_crack', { stage: stage + 1 }); egg.crack(hit, stage + 1); SFX.crack(.6 + stage * .3); syllable(stage); stage++;
     if (stage === N + 1) setTimeout(() => { if (hatched) return; $('hintp').textContent = 'Once more.'; $('hint').style.opacity = 1; $('mic').style.display = 'none'; }, 1800); }
   else hatch(hit);
 }
 function hatch(hit) {
-  hatched = true; T.phase = 'hatch'; egg.hatch(hit); SFX.boom(); setTimeout(() => SFX.shimmer([0, 5, 12, 17, 24]), 300); say('areg'); vib([30, 50, 40]);
+  hatched = true; T.phase = 'hatch'; track('egg_hatch', { tap_count: tapCount }); egg.hatch(hit); SFX.boom(); setTimeout(() => SFX.shimmer([0, 5, 12, 17, 24]), 300); say('areg'); vib([30, 50, 40]);
   pipsEl.style.opacity = 0; $('hint').style.opacity = 0; $('cone').style.opacity = .2;
   bubble.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' });
   setTimeout(showHome, 2000);
@@ -95,7 +96,7 @@ function armAuto(ms = 2600) { clearTimeout(autoT); if (params.has('hold')) retur
 // play buttons: ah ... REG ... areg, one at a time, highlighting as each sounds
 async function playName(map, btn) {
   const all = [...new Set(Object.values(map).flat())]; playing = true; btn && btn.classList.add('playing');
-  T.seqLog = []; await sequence(KEYS, { gap: .34, onStep: (i, k) => { T.seqLog.push([Math.round(performance.now()), k]); all.forEach(e => e.classList.remove('on')); if (i >= 0) map[k].forEach(e => e.classList.add('on')); } });
+  T.seqLog = []; await sequence(KEYS, { gap: .34, onStep: (i, k) => { T.seqLog.push([Math.round(performance.now()), k]); if (i >= 0) track('syllable_play', { syllable: k, via: btn === sayBtn ? 'say_button' : 'play_button' }); all.forEach(e => e.classList.remove('on')); if (i >= 0) map[k].forEach(e => e.classList.add('on')); } });
   playing = false; btn && btn.classList.remove('playing');
 }
 const sayBtn = $('sayBtn'), sEm = sayBtn.querySelector('em'), sSt = sayBtn.querySelector('strong');
@@ -135,29 +136,31 @@ function posterIn() {
   setTimeout(() => {
     $('eq').getAnimations().forEach(x => x.cancel()); $('eq').style.opacity = 1;
     $('home').style.display = 'none'; box.style.display = 'none'; if (egg) egg.stop();
-    drop = createDrop({ canvas: $('fx'), words, page: $('page') }); drop.start();
+    drop = createDrop({ canvas: $('fx'), words, page: $('page'), onEgg }); drop.start(); track('egg_drop_start', { tap_count: tapCount });
     T.phase = 'drop'; document.body.classList.add('dropping'); $('bar').classList.add('on'); $('page').style.pointerEvents = 'none';
     const h = $('hello'); h.style.opacity = 1; setTimeout(() => { if (!touched) h.style.opacity = .55; }, 6000);
   }, 120 + items.length * 140 + 900);
 }
 
 // ---------- egg drop interactions ----------
-let touched = false;
+let touched = false, eggTotal = 0, stormSeen = false; const EGG_MARKS = [1, 10, 25, 50, 100, 250, 500, 1000];
+function onEgg() { eggTotal++; if (EGG_MARKS.includes(eggTotal)) track('egg_count_milestone', { egg_total: eggTotal }); }
+function doStorm(via) { if (!drop) return; if (!stormSeen) { stormSeen = true; track('storm_reached', { via, egg_total: eggTotal }); } drop.storm(); }
 addEventListener('pointerdown', e => {
   if (T.phase !== 'drop' || e.target.closest('button,a,.bar')) return;
   touched = true; $('hello').style.opacity = 0; drop.dropAt(e.clientX, e.clientY);
 });
 const phMap = () => { const w = [...$('ph').querySelectorAll('.w')], eq = [...$('eq').querySelectorAll('.w')]; return { ah: [w[0]], reg: [w[2]], areg: [w[0], w[1], w[2], eq[eq.length - 1]] }; };
 $('phPlay').addEventListener('click', e => { e.stopPropagation(); playName(phMap(), $('phPlay')); });
-$('storm').addEventListener('click', e => { e.stopPropagation(); touched = true; $('hello').style.opacity = 0; drop && drop.storm(); });
-$('fix').addEventListener('click', e => { e.stopPropagation(); drop && drop.rebuild(); });
-addEventListener('keydown', e => { if (T.phase !== 'drop') return; if (e.key === 'r' || e.key === 'R') drop.rebuild(); if (e.key === ' ') { e.preventDefault(); drop.storm(); } });
+$('storm').addEventListener('click', e => { e.stopPropagation(); touched = true; $('hello').style.opacity = 0; doStorm('button'); });
+$('fix').addEventListener('click', e => { e.stopPropagation(); track('rebuild', { via: 'button' }); drop && drop.rebuild(); });
+addEventListener('keydown', e => { if (T.phase !== 'drop') return; if (e.key === 'r' || e.key === 'R') { track('rebuild', { via: 'key' }); drop.rebuild(); } if (e.key === ' ') { e.preventDefault(); doStorm('key'); } });
 let lastShake = 0;
-addEventListener('devicemotion', e => { if (T.phase !== 'drop') return; const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0); if (m > 28 && performance.now() - lastShake > 2500) { lastShake = performance.now(); drop.storm(); } });
+addEventListener('devicemotion', e => { if (T.phase !== 'drop') return; const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0); if (m > 28 && performance.now() - lastShake > 2500) { lastShake = performance.now(); doStorm('shake'); } });
 
 // ---------- optional: say it aloud ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition, micBtn = $('mic');
-if (SR) { micBtn.classList.add('ok'); micBtn.onclick = e => { e.stopPropagation();
+if (SR) { micBtn.classList.add('ok'); micBtn.onclick = e => { e.stopPropagation(); track('say_it_aloud_click', { tap_count: tapCount });
   const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; micBtn.classList.add('listening'); micBtn.textContent = 'Listening…';
   const good = s => /\b(a ?reg+|ah ?reg+|uh ?reg+|areg|aareg|arag|a rag|ah rag|a regg|our egg|are egg|r egg)\b/i.test(s);
   r.onresult = ev => { const txt = [...ev.results].map(x => [...x].map(a => a.transcript).join(' ')).join(' '); micBtn.textContent = '“' + txt.trim() + '”';
